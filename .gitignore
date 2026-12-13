@@ -6,3 +6,7 @@
 
 # Generated and intermediate files, also the models on the host
 .local_assets/
+
+# Python bytecode
+__pycache__/
+*.pyc
