@@ -193,6 +193,7 @@ A function that the worker of the request does not support is not an error. The 
 | `duration` | yes | The length of the audio in seconds. |
 | `segments` | yes | A list. Each segment has `start`, `end`, `text` and `language`. |
 | `model` | no | A list with the configuration ID of each worker that did the work: one item, or two items for a combined configuration (primary, then guard). |
+| `transcriptions` | no | A list in the order of `model`. Each entry has `model` (the configuration ID of the worker), `text` and `language`: the text of this worker alone, before the merge of a combined configuration. The chunk texts are joined with a space; the text of an overlap can be in it two times. A client can compare the entries, e.g. to refuse a short clip for which the two workers of a combined configuration give different texts. |
 | `warnings` | no | A list. Each warning has `code` and `message`. The codes: `overlap_text_kept` (a merge kept the text of an overlap two times), `prompt_ignored` (the worker of the request, or the primary of a combined configuration, has no `prompt` capability). |
 | `speakers_status` | no | Only on request. `done` or `not_possible`, with a `reason`. |
 | `speakers` | no | Only on request. A list. Each entry has a label of this result (`S1`), `identity` (the ID in Persona DB, or `null`), `metadata` (or `null`) and `score`. |

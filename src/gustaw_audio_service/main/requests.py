@@ -71,6 +71,8 @@ class Request:
         self.started = False
         # The chunk results in the order of the chunks.
         self.results: list[tuple[Chunk, ChunkResult]] = []
+        # For each chunk, the chunk result of each worker of the selection, in the order of the workers.
+        self.worker_results: dict[int, tuple[ChunkResult, ...]] = {}
         self.transcript: Transcript | None = None
         self.error: Exception | None = None
         self.ended = asyncio.Event()

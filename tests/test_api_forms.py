@@ -9,7 +9,7 @@ from gustaw_audio_service.main.errors import (
     RequestListFullError,
 )
 from gustaw_audio_service.main.forms import FORM_OVERHEAD_BYTES, body_limit_bytes, parse_fields, upload_limit_bytes
-from gustaw_audio_service.main.merger import MergeWarning, Transcript, TranscriptSegment
+from gustaw_audio_service.main.merger import MergeWarning, Transcript, TranscriptSegment, WorkerText
 from gustaw_audio_service.main.responses import (
     ResponseFormat,
     SpeakersMode,
@@ -89,6 +89,7 @@ TRANSCRIPT: Transcript = Transcript(
     ),
     words=None,
     warnings=(MergeWarning("overlap_text_kept", "kept"),),
+    worker_texts=(WorkerText("a b", "pl"), WorkerText("a c", None)),
 )
 
 
@@ -106,6 +107,10 @@ def test_format_result_verbose_json_has_each_field_with_times_in_milliseconds() 
             {"start": 1.234, "end": 12.346, "text": "b", "language": None},
         ],
         "model": ["x", "y"],
+        "transcriptions": [
+            {"model": "x", "text": "a b", "language": "pl"},
+            {"model": "y", "text": "a c", "language": None},
+        ],
         "warnings": [{"code": "overlap_text_kept", "message": "kept"}],
     }
 

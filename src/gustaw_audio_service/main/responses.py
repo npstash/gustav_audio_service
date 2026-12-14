@@ -58,12 +58,17 @@ def format_result(transcript: Transcript, configurations: Sequence[str], respons
     ]
     warnings: list[JsonValue] = [{"code": item.code, "message": item.message} for item in transcript.warnings]
     models: list[JsonValue] = list(configurations)
+    transcriptions: list[JsonValue] = [
+        {"model": configuration, "text": item.text, "language": item.language}
+        for configuration, item in zip(configurations, transcript.worker_texts, strict=False)
+    ]
     return {
         "text": transcript.text,
         "language": transcript.language,
         "duration": _seconds(transcript.duration_s),
         "segments": segments,
         "model": models,
+        "transcriptions": transcriptions,
         "warnings": warnings,
     }
 

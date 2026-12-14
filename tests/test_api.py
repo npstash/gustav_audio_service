@@ -255,6 +255,7 @@ def test_transcription_returns_json_and_verbose_json(tmp_path: Path) -> None:
                 {"start": 0.01, "end": 0.02, "text": "c201", "language": "pl"},
             ],
             "model": [A2_GPU],
+            "transcriptions": [{"model": A2_GPU, "text": "c200 c201", "language": "pl"}],
             "warnings": [],
         }
         assert [(call.language, call.prompt) for call in harness.pool.calls[2:]] == [("pl", "Gustaw")] * 2

@@ -46,6 +46,14 @@ class MergeWarning:
 
 
 @dataclass(frozen=True)
+class WorkerText:
+    """The text of one worker of a request, before the result of a combined configuration is made."""
+
+    text: str
+    language: str | None
+
+
+@dataclass(frozen=True)
 class Transcript:
     """The merged result of a request.
 
@@ -59,6 +67,8 @@ class Transcript:
     segments: tuple[TranscriptSegment, ...]
     words: tuple[TranscriptWord, ...] | None
     warnings: tuple[MergeWarning, ...]
+    # The text of each worker of the request, in the order of its configurations.
+    worker_texts: tuple[WorkerText, ...] = ()
 
 
 def normalize_word(word: str) -> str:
@@ -143,6 +153,16 @@ def _language(results: Sequence[tuple[Chunk, ChunkResult]]) -> str | None:
     if not totals:
         return None
     return max(totals, key=lambda language: totals[language])
+
+
+def worker_text(results: Sequence[tuple[Chunk, ChunkResult]]) -> WorkerText:
+    """Return the text of one worker: the texts of its chunks in the order of the chunks, joined with a space.
+
+    The text of an overlap of two chunks can be in it two times. The language is the language with the most audio.
+    """
+    ordered = sorted(results, key=lambda item: item[0].index)
+    texts = [result.text.strip() for _, result in ordered]
+    return WorkerText(text=" ".join(text for text in texts if text), language=_language(ordered))
 
 
 class OverlapMerger(Merger):

@@ -23,7 +23,7 @@ from gustaw_audio_service.main.errors import (
     RequestChunkFailedError,
     RequestMemoryError,
 )
-from gustaw_audio_service.main.merger import Merger, MergeWarning, Transcript
+from gustaw_audio_service.main.merger import Merger, MergeWarning, Transcript, WorkerText, worker_text
 from gustaw_audio_service.main.requests import SAMPLE_BYTES, Phase, Request, RequestList
 from gustaw_audio_service.main.scheduler import ChunkScheduler
 from gustaw_audio_service.main.selection import Catalog, Selection, select
@@ -354,7 +354,9 @@ class ScheduledTranscriptionService(TranscriptionService):
         if guard is None:
             result = await self._pool.run(primary.configuration_id, audio, request.language, request.prompt)
             result = self._mapped(result, time_map)
-            return result if primary.no_hallucination else remove_repetitions(result, self._repetition)
+            result = result if primary.no_hallucination else remove_repetitions(result, self._repetition)
+            request.worker_results[chunk.index] = (result,)
+            return result
         outcomes = await asyncio.gather(
             self._pool.run(primary.configuration_id, audio, request.language, request.prompt),
             self._pool.run(guard.configuration_id, audio, request.language, request.prompt),
@@ -366,9 +368,11 @@ class ScheduledTranscriptionService(TranscriptionService):
                 raise outcome
         if not isinstance(primary_result, ChunkResult) or not isinstance(guard_result, ChunkResult):
             raise TypeError("the worker pool gave no chunk result")
+        primary_result, guard_result = self._mapped(primary_result, time_map), self._mapped(guard_result, time_map)
+        request.worker_results[chunk.index] = (primary_result, guard_result)
         return combine_results(
-            self._mapped(primary_result, time_map),
-            self._mapped(guard_result, time_map),
+            primary_result,
+            guard_result,
             duration_s,
             self._repetition,
             self._guard_gap_s,
@@ -404,9 +408,21 @@ class ScheduledTranscriptionService(TranscriptionService):
                 error = ChunkFailedError(configuration_id, FailureReason.LOAD_FAILED, failure.detail, 0)
                 self._fail(request, RequestChunkFailedError(error))
 
+    @staticmethod
+    def _worker_texts(request: Request) -> tuple[WorkerText, ...]:
+        """Return the text of each worker of the request, in the order of its workers."""
+        chunks = [chunk for chunk, _ in request.results if chunk.index in request.worker_results]
+        count = len(request.selection.workers)
+        return tuple(
+            worker_text([(chunk, request.worker_results[chunk.index][index]) for chunk in chunks])
+            for index in range(count)
+            if all(len(request.worker_results[chunk.index]) == count for chunk in chunks)
+        )
+
     def _complete(self, request: Request) -> None:
         try:
             transcript = self._merger.merge(request.results)
+            transcript = dataclasses.replace(transcript, worker_texts=self._worker_texts(request))
             # The text comes from the primary. A guard without the prompt capability does not change it.
             if request.prompt and not request.selection.primary.capabilities.prompt:
                 warning = MergeWarning(PROMPT_IGNORED, "the worker of the request does not support the prompt")

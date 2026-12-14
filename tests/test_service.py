@@ -908,6 +908,11 @@ def test_a_combined_request_merges_the_primary_and_the_guard_of_each_chunk(tmp_p
         assert [segment.language for segment in result.segments] == ["pl"] * 4
         assert result.language == "pl"
         assert tuple(handle.configurations) == (A_GPU, B_NPU)
+        # The text of each worker stays as the worker gave it: the primary with its word in the gap and its
+        # repeated phrase, the guard with its own words.
+        primary_text, guard_text = result.worker_texts
+        assert primary_text.text == "Ala ma Amen. " + " ".join(PHRASE * 4) and primary_text.language == "pl"
+        assert (guard_text.text, guard_text.language) == ("ala ma kot śpi", None)
 
     _run(tmp_path, body)
 
