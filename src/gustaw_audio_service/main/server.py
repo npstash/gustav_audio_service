@@ -2,7 +2,7 @@
 
 serve loads the voice activity detector and starts the worker pool. Only then does the HTTP
 server open. A failed load stops serve with EXIT_FAILURE. When the stop event is set, serve
-closes the listening socket, cancels each request, waits for the handlers and stops the pool.
+closes each listening socket, cancels each request, waits for the handlers and stops the pool.
 """
 from __future__ import annotations
 

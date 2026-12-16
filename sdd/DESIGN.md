@@ -869,6 +869,7 @@ The service uses the first file of this list. The selected file replaces the def
 
 A key that is not known, a missing key or a value of the wrong type stops the service. These also stop the service:
 
+- a list in `server.host` that is empty or has the same address two times;
 - an engine whose `provider` does not give a subclass of the engine provider interface that is not abstract;
 - a worker configuration with no `engine`, no `model` or no `backend`;
 - a worker configuration with an `engine` that is not a key of `engines`, or a `backend` that its engine provider does not support;
