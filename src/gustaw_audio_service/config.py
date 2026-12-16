@@ -42,7 +42,7 @@ class ConfigError(Exception):
 
 @dataclass(frozen=True)
 class ServerConfig:
-    host: str
+    hosts: tuple[str, ...]
     port: int
 
 
@@ -278,6 +278,15 @@ class _Section:
             result.append(item)
         return tuple(result)
 
+    def string_or_strings(self, key: str) -> tuple[str, ...]:
+        """One string, or a list of different strings."""
+        if isinstance(self._values.get(key), str):
+            return (self.string(key),)
+        result = self.strings(key)
+        if len(set(result)) != len(result):
+            raise ConfigError(f"{self._key(key)}: each item can be in the list only one time")
+        return result
+
     def integer(self, key: str, minimum: int = 1, maximum: int | None = None) -> int:
         value = self._get(key)
         if isinstance(value, bool) or not isinstance(value, int):
@@ -405,7 +414,7 @@ def parse_config(data: object) -> Config:
 
     server_section = root.section("server")
     server = ServerConfig(
-        host=server_section.string("host"),
+        hosts=server_section.string_or_strings("host"),
         port=server_section.integer("port", 1, 65535),
     )
     server_section.close()

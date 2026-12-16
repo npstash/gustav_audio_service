@@ -171,3 +171,4 @@ The commit ID of each entry below is the last commit of voice_code at the time o
 - 20261211-01 Nestor 7fa18eb855ca A tag gustaw_audio_service-vX.Y.Z runs the tests, builds the image from the repository files only, pushes ghcr.io/npstash/gustaw_audio_service:X.Y.Z and :latest, and publishes a release with the deploy bundle and SHA256SUMS; this replaces update.sh and changes 20261118-18, 20261205-03 and 20261205-04
 - 20261211-02 Nestor 7fa18eb855ca The grants file of the credential daemon is maya-auth-vaultkeeper-daemon-grants.yaml; the service reads no secret and has no grants file
 - 20261214-01 Nestor 33246614fe79 The verbose result has the text of each worker of the request in the field transcriptions; a client decides what a difference means
+- 20261216-01 Nestor c3582f872b69 The service can listen on more than one address; a host adds the gateway of the default Docker bridge for clients in containers, with no authentication

@@ -2,7 +2,7 @@
 
 serve loads the voice activity detector and starts the worker pool. Only then does the HTTP
 server open. A failed load stops serve with EXIT_FAILURE. When the stop event is set, serve
-closes the listening socket, cancels each request, waits for the handlers and stops the pool.
+closes each listening socket, cancels each request, waits for the handlers and stops the pool.
 """
 from __future__ import annotations
 
@@ -114,12 +114,13 @@ async def serve(
         )
         await runner.setup()
         try:
-            site = web.TCPSite(runner, config.server.host, config.server.port)
-            try:
-                await site.start()
-            except OSError as error:
-                _error(f"the server cannot listen on {config.server.host}:{config.server.port}: {error}")
-                return EXIT_FAILURE
+            sites = [web.TCPSite(runner, host, config.server.port) for host in config.server.hosts]
+            for host, site in zip(config.server.hosts, sites, strict=True):
+                try:
+                    await site.start()
+                except OSError as error:
+                    _error(f"the server cannot listen on {host}:{config.server.port}: {error}")
+                    return EXIT_FAILURE
             addresses = [_address(item) for item in runner.addresses]
             _log.info("listening on %s", ", ".join(addresses))
             if ready is not None:
@@ -127,7 +128,8 @@ async def serve(
             await stop.wait()
             _log.info("stopping")
             # No new connection; then each request ends.
-            await site.stop()
+            for site in sites:
+                await site.stop()
             api.close()
         finally:
             await runner.cleanup()

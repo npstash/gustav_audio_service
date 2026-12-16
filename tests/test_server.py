@@ -51,7 +51,7 @@ def _config() -> Config:
     aliases = {"a": A_GPU, "default": A_GPU}
     return dataclasses.replace(
         base,
-        server=ServerConfig(host="127.0.0.1", port=0),
+        server=ServerConfig(hosts=("127.0.0.1",), port=0),
         configurations=configurations,
         models=models,
         aliases=aliases,
@@ -98,6 +98,25 @@ def test_serve_opens_after_the_load_and_stops_cleanly(tmp_path: Path) -> None:
             assert (await response.json())["error"]["code"] == "service_stopping"
         assert await task == EXIT_OK
         assert pool.stopped
+
+    asyncio.run(asyncio.wait_for(main(), TEST_TIMEOUT_S))
+
+
+def test_serve_listens_on_each_address(tmp_path: Path) -> None:
+    async def main() -> None:
+        pool = FakeWorkerPool({A_GPU: CAPABILITIES, A2_GPU: CAPABILITIES})
+        config = dataclasses.replace(_config(), server=ServerConfig(hosts=("127.0.0.1", "127.0.0.2"), port=0))
+        stop = asyncio.Event()
+        addresses: asyncio.Future[Sequence[str]] = asyncio.get_running_loop().create_future()
+        task = asyncio.create_task(serve(config, _components(tmp_path, pool, []), stop, addresses.set_result))
+        opened = await addresses
+        assert [address.rpartition(":")[0] for address in opened] == ["127.0.0.1", "127.0.0.2"]
+        async with aiohttp.ClientSession() as session:
+            for address in opened:
+                async with session.get(f"http://{address}/v1/models") as response:
+                    assert response.status == 200
+        stop.set()
+        assert await task == EXIT_OK
 
     asyncio.run(asyncio.wait_for(main(), TEST_TIMEOUT_S))
 

@@ -2,7 +2,7 @@
 
 This project uses the service variant of the SDD process. Section 6 defines the required behaviour of the service.
 
-Not implemented: the speakers (section 6.1.5; [#1](https://github.com/npstash/gustaw_audio_service/issues/1), [#2](https://github.com/npstash/gustaw_audio_service/issues/2), [#3](https://github.com/npstash/gustaw_audio_service/issues/3)). The open work is in the [GitHub issues](https://github.com/npstash/gustaw_audio_service/issues). [ADR-20261115-service_split](https://github.com/npstash/voice_code/blob/main/sdd/adr/ADR-20261115-service_split.md) of voice_code describes the use of this service by voice_code.
+Not implemented: the speakers (section 6.1.5; [#1](https://github.com/npstash/gustaw_audio_service/issues/1), [#2](https://github.com/npstash/gustaw_audio_service/issues/2), [#3](https://github.com/npstash/gustaw_audio_service/issues/3)). The open work is in the [GitHub issues](https://github.com/npstash/gustaw_audio_service/issues). [ADR-20261115-service_split](https://github.com/npstash/gustaw_voice_code/blob/main/sdd/adr/ADR-20261115-service_split.md) of gustaw_voice_code describes the use of this service by gustaw_voice_code.
 
 ## 1. Overview
 
@@ -16,7 +16,7 @@ The audio service changes speech to text for several clients. A client sends aud
   - Target host: one Intel GPU and one Intel NPU. No engine runs on the CPU.
   - The GPU runs one chunk at a time. The NPU runs one chunk at a time.
   - Whisper runs only on the GPU. Parakeet runs on the GPU and on the NPU. Each engine provider declares its backends (section 6.2.2).
-  - The service listens on `127.0.0.1` only, with no TLS and no authentication.
+  - The service has no TLS and no authentication. It listens only on addresses that only the target host and its containers can reach.
   - The service needs no mounted media folder. A client uploads its audio.
   - The real speaker provider is out of scope. This design defines its interface.
 
@@ -26,7 +26,7 @@ System boundary: the audio service. Persona DB is a separate project.
 
 ```mermaid
 flowchart TD
-    C1[Voice client of voice_code<br/><i>client</i>] -->|audio in, transcript out; HTTP| S[Audio service<br/><i>this system</i>]
+    C1[Voice client of gustaw_voice_code<br/><i>client</i>] -->|audio in, transcript out; HTTP| S[Audio service<br/><i>this system</i>]
     C2[RAG client<br/><i>client, future</i>] -->|recordings in, transcripts out; HTTP| S
     S -->|fingerprint in, identity out; HTTP| P[Persona DB<br/><i>external system</i>]
     S -->|model download, HTTPS| H[Hugging Face<br/><i>external system</i>]
@@ -59,7 +59,7 @@ flowchart TD
 - **Main process:** the API, the decode, the voice activity detector, the split into chunks, the preprocessing of each chunk, the request list, the chunk scheduler, the repetition check, the merge of the two chunk results of a combined configuration, the merge of the chunk results, the speaker step. Section 5.1 describes its components.
 - **Worker:** one process for each worker configuration (section 6.1.1). It holds one loaded model and transcribes one chunk at a time.
 - **ffmpeg:** changes an upload to 16 kHz mono PCM.
-- **Models folder:** the downloaded models and the compile caches of OpenVINO. It is in the cache folder, a host folder (section 9.1).
+- **Models folder:** the downloaded models. It is in the cache folder, a host folder that also holds the compile caches (section 9.1).
 - **Temporary audio files:** the decoded audio of each request, in a `tmpfs` of the container.
 
 Each worker configuration has its own process.
@@ -80,8 +80,6 @@ Each worker configuration has its own process.
 flowchart TD
     subgraph M[Main process]
         API[api] --> SEL[selection]
-        API --> DEC[decoder]
-        API --> RL[request list]
         DEC --> SPL[splitter]
         SPL -->|audio longer than max_chunk_s| VAD[voice activity detector]
         SPL -->|chunks, speech probabilities| PRE[preprocessing]
@@ -96,8 +94,8 @@ flowchart TD
         API --> JOBS[job store]
         API --> TR[transcription]
         TR --> SEL
-        TR --> RL
-        TR --> DEC
+        TR --> RL[request list]
+        TR --> DEC[decoder]
         TR --> PRE
         TR --> CR
     end
@@ -146,7 +144,7 @@ flowchart TD
 
 #### 6.1.1 HTTP API
 
-HTTP on SERVICE_HOST (`127.0.0.1`), port SERVICE_PORT (38445). No authentication. The API follows the OpenAI transcription API. Some fields are extensions: they are not fields of the OpenAI API. The column "OpenAI field" of each table shows them. A client that ignores the extension fields works.
+HTTP on each address of SERVICE_HOST (`127.0.0.1`), port SERVICE_PORT (38445). No authentication. The API follows the OpenAI transcription API. Some fields are extensions: they are not fields of the OpenAI API. The column "OpenAI field" of each table shows them. A client that ignores the extension fields works.
 
 | Operation | Description |
 | --- | --- |
@@ -316,7 +314,7 @@ The selection gives each request its configuration and its class.
 - `model` is the ID of a configuration or an alias. An alias gives its configuration. Another value gives `404` `model_not_found`. An empty value gives `400` `invalid_value` with the param `model`.
 - With `language`, each worker of the configuration must know the language. Else the request gets `400` `invalid_value` with the param `language`.
 - Without `language`, a worker with the capability `language_detection` detects the language. The chunk results of another worker have no language.
-- A prompt that a worker cannot use gives the result warning `prompt_ignored` (section 6.1.1).
+- A prompt that the worker, or the primary of a combined configuration, cannot use gives the result warning `prompt_ignored` (section 6.1.1).
 - The service never selects a configuration by the audio, e.g. by its length.
 
 **Class.** The field `priority` sets the class: priority (`true`, the default) or normal (`false`).
@@ -361,7 +359,7 @@ Details of the rules:
 - A priority request gets the slot after the chunk that runs.
 - The scheduler skips a normal request that is not ready. An older request that becomes ready later waits.
 
-Result of the rules: a voice command waits for at most one chunk of another request, and only when no priority request came in the grace time before it.
+Result of the rules: a voice command waits for at most one chunk of a normal request on each slot that it uses. In the grace time, no such chunk starts on the GPU.
 
 #### 6.1.4 Decode, split and merge
 
@@ -459,8 +457,8 @@ If Persona DB is not reachable, the service returns the transcript. The speakers
 `serve` does these steps:
 
 1. It loads the voice activity detector, then starts the worker pool. A failed load stops `serve` with exit code 1 and an `error:` line. After a SIGTERM or SIGINT during the load, it stops the worker pool and ends with exit code 0.
-2. It opens the HTTP server. A port that is in use stops `serve` with exit code 1.
-3. At SIGTERM or SIGINT, it closes the listening socket. Each new request on an open connection gets `503` `service_stopping`.
+2. It opens the HTTP server on each address of SERVICE_HOST (`127.0.0.1`). An address or a port that it cannot use stops `serve` with exit code 1.
+3. At SIGTERM or SIGINT, it closes each listening socket. Each new request on an open connection gets `503` `service_stopping`.
 4. It cancels each request and removes each job. A synchronous request that waits gets `503`.
 5. It waits SHUTDOWN_TIMEOUT (10 s) at most for the handlers. Then it stops the worker pool and ends with exit code 0.
 
@@ -685,6 +683,7 @@ The splitter finds the silences with a hysteresis of the defaults of `get_speech
 | `segments` | Each segment has `start`, `end`, `text` and `language` |
 | `words` | Each word has `start`, `end` and `word`; none if a chunk has no word times. Only for the service. |
 | `warnings` | Each warning has `code` and `message`. The code `overlap_text_kept`: the text of an overlap can be in the result two times. |
+| `worker_texts` | The `text` and the `language` of each worker of the request, in the order of its configurations. The merger leaves it empty, and the transcription adds it (section 6.2.6). The api writes it into `transcriptions` of the result. |
 
 **Use by the request owner.** The transcription (section 6.2.6) does these steps for each request:
 
@@ -702,7 +701,7 @@ The interface is the abstract classes of `main/transcription.py`. `ScheduledTran
 
 | Function | In | Out |
 | --- | --- | --- |
-| `submit` (`async`) | The upload as bytes, `TranscriptionForm` | `RequestHandle` at once, before the decode. Else `InvalidValueError`, `ModelNotFoundError` or `RequestListFullError` |
+| `submit` (`async`) | The upload as bytes, `TranscriptionForm` | `RequestHandle` at once, before the decode. Else `InvalidValueError`, `ModelNotFoundError`, `RequestListFullError` or `RequestMemoryError` |
 | `close` | — | — Cancels each request in the request list. A later `submit` raises `RuntimeError`. |
 
 `TranscriptionForm` has the fields `model`, `language` and `prompt` (each one or none), `priority` and `audio_preprocessing` (booleans). The api validates the other fields.
@@ -734,6 +733,7 @@ The interface is the abstract classes of `main/transcription.py`. `ScheduledTran
 | `InvalidValueError` | `400`, `invalid_value` | An empty `model`, a language that a worker of the configuration does not know, a value of `priority` or `audio_preprocessing` that is not `true` or `false` |
 | `ModelNotFoundError` | `404`, `model_not_found` | A `model` that is not a configuration and not an alias |
 | `RequestListFullError` | `429`, `request_list_full` | A limit of the request list. The field `retry_after_s` is RETRY_AFTER (5 s). |
+| `RequestMemoryError` | `413`, `request_memory_exceeded` | An upload or decoded audio that does not fit into the free memory of the request (section 6.1.3) |
 | `DecodeFailedError` | `400`, `decode_failed` | `DecodeError` of the decoder |
 | `RequestChunkFailedError` | `500`, `chunk_failed` | `ChunkFailedError` of the worker pool, in the field `cause` |
 
@@ -749,7 +749,7 @@ The interface is the abstract classes of `main/transcription.py`. `ScheduledTran
 
 A `Worker` has the configuration ID, the engine, the model, the backend, the traits and `max_chunk_s` of the model, and the capabilities and the languages of the worker pool. `Selection` has the fields `model_id` (the value of `model`), `configuration_id`, `primary` (a `Worker`), `guard` (a `Worker`, or none for a worker configuration), `request_class` (`priority` or `normal`) and `max_chunk_s`.
 
-**Request list.** `RequestList` of `main/requests.py` holds the requests in the order of acceptance. `add` raises `RequestListFullError` over REQUEST_LIMIT (8) or NON_PRIORITY_REQUEST_LIMIT (4). A request leaves the list when it is done, fails or is cancelled.
+**Request list.** `RequestList` of `main/requests.py` holds the requests in the order of acceptance. `add` raises `RequestListFullError` over REQUEST_LIMIT (8) or NON_PRIORITY_REQUEST_LIMIT (4), and `RequestMemoryError` for an upload over the free memory of its class. A request leaves the list when it is done, fails or is cancelled.
 
 **Chunk scheduler.** `ChunkScheduler` of `main/scheduler.py` applies the rules of section 6.1.3.
 
@@ -765,7 +765,7 @@ The transcription asks the scheduler after each change: a request is ready, a ch
 **Chunks.** The transcription reads the audio of a chunk, applies the preprocessing of section 6.1.4 if the request asks for it, and calls `run` of the worker pool with the worker of the request, the request language and the prompt. For a combined request, it calls `run` for the primary and for the guard at the same time. Then it applies the time map, the repetition check and the merge of a combined configuration (section 6.1.4). Each chunk detects its own language if the request has no language.
 
 - A chunk result of an ended request is ignored. The chunk keeps its slot until it ends.
-- After the last chunk result, the merger gives the transcript. With a prompt and a worker or a primary with no `prompt` capability, the transcript gets the warning `prompt_ignored`.
+- After the last chunk result, the merger gives the transcript. The transcription adds the text of each worker, before the merge of a combined configuration. With a prompt and a worker or a primary with no `prompt` capability, the transcript gets the warning `prompt_ignored`.
 - `ChunkFailedError` fails the request with `RequestChunkFailedError`. With the reason `load_failed`, each ready request of that worker fails too, with zero runs.
 
 ## 7. Key flows
@@ -853,7 +853,7 @@ sequenceDiagram
 
 ### 8.1 State
 
-- No state on disk except the models folder.
+- No state on disk except the cache folder (section 9.1).
 - In memory: the request list, the chunks that wait, the job store, the time of the last priority request.
 - Temporary: one audio file for each request.
 
@@ -869,6 +869,7 @@ The service uses the first file of this list. The selected file replaces the def
 
 A key that is not known, a missing key or a value of the wrong type stops the service. These also stop the service:
 
+- a list in `server.host` that is empty or has the same address two times;
 - an engine whose `provider` does not give a subclass of the engine provider interface that is not abstract;
 - a worker configuration with no `engine`, no `model` or no `backend`;
 - a worker configuration with an `engine` that is not a key of `engines`, or a `backend` that its engine provider does not support;
@@ -907,7 +908,7 @@ A key that is not known, a missing key or a value of the wrong type stops the se
 
 ### 9.1 Container
 
-- One Docker container `gustaw_audio_service` on the target host, with the host network. The service listens on SERVICE_HOST (`127.0.0.1`), port SERVICE_PORT (38445).
+- One Docker container `gustaw_audio_service` on the target host, with the host network. The service listens on each address of SERVICE_HOST (`127.0.0.1`), port SERVICE_PORT (38445). For a client in a container with its own network, the configuration of the host adds the gateway of the default Docker bridge. Then each container of the host that reaches this gateway can use the service.
 - The base image is `ubuntu:26.04`, by tag. The release workflow pulls the tag and builds from its digest; the label `gustaw.base.image` holds the tag with the digest. Each build upgrades the apt packages from the live Ubuntu archive. Python 3.14, ffmpeg and the Level Zero runtime of the GPU come from the distribution.
 - The OpenCL runtime of the GPU is `intel-opencl-icd` of the release `26.05.37020.3-ulls-residency-fix-1` of `npstash/compute-runtime-ulls-residency-fix`. The build checks its SHA-256 and holds the package.
   - It is the package of the distribution with one patch. The patch prevents a GPU hang after i915 releases idle GPU buffers.
@@ -964,6 +965,7 @@ The cache folder holds no data for a backup. The service downloads the models ag
 2. It finds the GID of the group `render`.
 3. It makes the configuration folder and the cache folder.
 4. It copies `compose.yaml` of the bundle and the `--override` file into the deploy folder `${HOST_HOME}/containers/gustaw_audio_service/`. `HOST_HOME` is the home of the user that deploys. It writes `.env` with `HOST_UID`, `HOST_GID`, `HOST_CONFIG_HOME`, `HOST_CACHE_HOME` and `RENDER_GID`.
+5. It writes the grants files of the bundle and the `.override.yaml` grants files beside the `--override` file into the deploy folder, with the values of `.env`. It removes a grants file of the deploy folder that has no source.
 
 **Release.** The tag `gustaw_audio_service-vX.Y.Z` runs the image release workflow.
 
@@ -981,7 +983,7 @@ The cache folder holds no data for a backup. The service downloads the models ag
 | Python 3.14, aiohttp | Main process | HTTP server |
 | OpenVINO, OpenVINO GenAI | Workers | Inference on the GPU and the NPU |
 | ffmpeg | Main process | Decode |
-| Silero VAD v6.2 (if-less ONNX), OpenVINO | Main process | Split at a silence |
+| Silero VAD v6.2 (if-less ONNX), OpenVINO | Main process | Split at a silence, speech parts for the preprocessing |
 | Intel NPU driver (user space) | Workers | NPU |
 
 ### 9.2 Memory
@@ -1053,7 +1055,7 @@ The decisions are in [ADL.md](ADL.md). The ADRs are in [adr/](adr/).
 
 | Name | Default | Unit | Configuration key | Meaning |
 | --- | --- | --- | --- | --- |
-| SERVICE_HOST | `127.0.0.1` | — | `server.host` | Address that the service listens on |
+| SERVICE_HOST | `127.0.0.1` | — | `server.host` | Address, or list of addresses, that the service listens on |
 | SERVICE_PORT | 38445 | — | `server.port` | Port of the service |
 | REQUEST_LIMIT | 8 | requests | `requests.limit` | Maximum number of requests in the request list |
 | NON_PRIORITY_REQUEST_LIMIT | 4 | requests | `requests.non_priority_limit` | Maximum number of requests that are not priority requests |
