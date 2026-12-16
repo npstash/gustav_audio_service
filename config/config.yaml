@@ -2,7 +2,7 @@
 # The comments give the name of each value. sdd/DESIGN.md, section 12, defines the names.
 
 server:
-  host: 127.0.0.1          # SERVICE_HOST
+  host: 127.0.0.1          # SERVICE_HOST: an address, or a list of addresses
   port: 38445              # SERVICE_PORT
 
 # Each engine name with its engine provider: "<module>:<class>" of a subclass of EngineProvider.

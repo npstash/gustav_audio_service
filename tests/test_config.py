@@ -86,7 +86,7 @@ def _section(data: Data, *keys: str) -> Data:
 
 def test_default_config_has_the_design_defaults() -> None:
     config = load_config()
-    assert config.server.host == "127.0.0.1"
+    assert config.server.hosts == ("127.0.0.1",)
     assert config.server.port == 38445
     assert config.workers.chunk_timeout_s == 300
     assert config.workers.runtime_layer_caching is True
@@ -172,6 +172,17 @@ def test_default_config_pins_each_model_to_a_commit() -> None:
     for model in config.models.values():
         assert len(model.revision) == 40
         int(model.revision, 16)
+
+
+def test_server_host_can_be_a_list() -> None:
+    data = _test_data()
+    _section(data, "server")["host"] = ["127.0.0.1", "127.0.0.2"]
+    assert parse_config(data).server.hosts == ("127.0.0.1", "127.0.0.2")
+    wrongs: list[object] = [[], ["127.0.0.1", "127.0.0.1"], ["127.0.0.1", ""], "", 1]
+    for wrong in wrongs:
+        _section(data, "server")["host"] = wrong
+        with pytest.raises(ConfigError, match="server.host"):
+            parse_config(data)
 
 
 def test_config_is_frozen() -> None:
