@@ -1,0 +1,23 @@
+# Releases
+
+## 0.0.3 — 2026-12-16 — bf77e5d8fb98
+
+### Functional changes
+- The service can listen on more than one address. `server.host` is one address or a list of addresses.
+
+## 0.0.2 — 2026-12-14 — f552683e9614
+
+### Functional changes
+- The verbose result gives the text of each worker of the request in the field `transcriptions`.
+
+## 0.0.1 — 2026-12-11 — 7fa18eb855ca
+
+### Functional changes
+- The service changes speech to text through the OpenAI transcription API, with synchronous calls and jobs.
+- The service runs the engines Whisper and Parakeet on the GPU and the NPU.
+- The service lists its configurations. A request selects a configuration by its ID or by an alias.
+- The combined configuration of Whisper and Parakeet checks the text for repetitions.
+- The service splits long audio at the pauses and merges the texts of the chunks.
+- The request classes priority, normal and background share the GPU and the NPU.
+- The service limits the memory of all requests. A request over the limit gets 413.
+- A release gives a container image and a deploy bundle.
