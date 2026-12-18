@@ -49,7 +49,7 @@ flowchart TD
         M --> W2[Worker: Whisper large-v3, GPU]
         M --> W3[Worker: Parakeet, GPU]
         M --> W4[Worker: Parakeet, NPU]
-        M -->|audio stream| F[ffmpeg<br/><i>one process for each decode</i>]
+        M -->|temporary input file| F[ffmpeg<br/><i>one process for each decode</i>]
         MD[(Models folder)]
         T[(Temporary audio files)]
     end
@@ -429,7 +429,6 @@ Result of the rules: a voice command waits for at most one chunk of a normal req
 
 - `identify`: one fingerprint for the whole audio. The result has one speaker. It needs no word times.
 - `diarize`: the provider finds who spoke when. The service uses the word times of the engine to give each speaker their text. Without word times, the status is `not_possible`.
-- With `diarize`, a configuration with a worker that has no capability `word_times` gives `400` `invalid_value`, right after the check of `language` (section 6.1.2). Not implemented ([#1](https://github.com/npstash/gustaw_audio_service/issues/1)).
 
 **Persona DB.** For each fingerprint the service calls Persona DB ([DESIGN of Persona DB](https://github.com/npstash/gustaw_persona_db/blob/main/sdd/DESIGN.md), section 6.1.1):
 
@@ -834,7 +833,7 @@ sequenceDiagram
     Note over T: The request is ready.
     loop each chunk, in the order of the audio
         alt no speech part
-            T->>T: empty chunk result; no worker, no slot
+            T->>T: empty chunk result, no worker, no slot
         else speech parts
             T->>P: join the speech parts
             P-->>T: joined audio, time map
