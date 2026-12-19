@@ -8,7 +8,7 @@ import pytest
 from ruamel.yaml import YAML
 
 import fake_engine
-from gustaw_audio_service.config import (
+from gustav_audio_service.config import (
     CONFIG_FILE,
     CONFIG_FOLDER,
     CombinedConfig,
@@ -20,7 +20,7 @@ from gustaw_audio_service.config import (
     select_config_path,
     user_config_path,
 )
-from gustaw_audio_service.worker.engine import EngineProvider
+from gustav_audio_service.worker.engine import EngineProvider
 
 Data = dict[str, object]
 
@@ -443,7 +443,7 @@ def _break_provider_that_is_not_an_engine_provider(data: Data) -> None:
 
 
 def _break_abstract_provider(data: Data) -> None:
-    _section(data, "engines", "engine-a")["provider"] = "gustaw_audio_service.worker.engine:EngineProvider"
+    _section(data, "engines", "engine-a")["provider"] = "gustav_audio_service.worker.engine:EngineProvider"
 
 
 def _break_caching_type(data: Data) -> None:

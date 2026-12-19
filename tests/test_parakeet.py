@@ -11,9 +11,9 @@ import numpy
 import pytest
 
 from data.make_parakeet_mel_reference import REFERENCE_FILE, reference_signal
-from gustaw_audio_service.config import load_config
-from gustaw_audio_service.shared import BACKENDS, SAMPLE_RATE, Segment, Word
-from gustaw_audio_service.worker.parakeet import (
+from gustav_audio_service.config import load_config
+from gustav_audio_service.shared import BACKENDS, SAMPLE_RATE, Segment, Word
+from gustav_audio_service.worker.parakeet import (
     ENCODER_FRAMES,
     ENCODER_SIZE,
     PARAKEET_LANGUAGES,
@@ -31,10 +31,10 @@ from gustaw_audio_service.worker.parakeet import (
     make_words,
     read_vocabulary,
 )
-from gustaw_audio_service.worker.parakeet_features import MEL_BANDS, Features, features, frame_count, reflect_pad
+from gustav_audio_service.worker.parakeet_features import MEL_BANDS, Features, features, frame_count, reflect_pad
 
 # A small vocabulary: the blank is the last ID. "▁" marks a word start.
-VOCABULARY: list[str] = ["▁Dzień", "▁do", "bry", ",", "▁Gu", "staw", ".", "▁Tak", "?", "▁Nie", "!", "▁", "<blk>"]
+VOCABULARY: list[str] = ["▁Dzień", "▁do", "bry", ",", "▁Gu", "stav", ".", "▁Tak", "?", "▁Nie", "!", "▁", "<blk>"]
 BLANK: int = len(VOCABULARY) - 1
 DURATIONS: int = 5
 
@@ -180,11 +180,11 @@ def test_words_join_the_tokens_and_end_after_the_duration() -> None:
 
 
 def test_words_are_limited_to_the_chunk_and_drop_empty_text() -> None:
-    tokens = [Token(_id("bry"), 0, 1), Token(_id("▁"), 3, 1), Token(_id("▁Gu"), 10, 0), Token(_id("staw"), 12, 4)]
+    tokens = [Token(_id("bry"), 0, 1), Token(_id("▁"), 3, 1), Token(_id("▁Gu"), 10, 0), Token(_id("stav"), 12, 4)]
     words = make_words(tokens, VOCABULARY, 1.0)
     # A first token with no word start also starts a word. The word "▁" has no text.
-    assert [word.word for word in words] == ["bry", "Gustaw"]
-    assert _rounded(words) == [Word(0.0, 0.08, "bry"), Word(0.8, 1.0, "Gustaw")]
+    assert [word.word for word in words] == ["bry", "Gustav"]
+    assert _rounded(words) == [Word(0.0, 0.08, "bry"), Word(0.8, 1.0, "Gustav")]
 
 
 def test_words_drop_the_special_tokens() -> None:
@@ -201,14 +201,14 @@ def test_segments_end_after_a_sentence_end_and_at_the_end_of_the_chunk() -> None
         Word(0.3, 0.6, "dobry."),
         Word(0.7, 0.9, "Tak?"),
         Word(1.0, 1.2, "Nie!"),
-        Word(1.3, 1.5, "Gustaw"),
+        Word(1.3, 1.5, "Gustav"),
         Word(1.5, 1.6, "tak"),
     ]
     assert make_segments(words) == [
         Segment(0.0, 0.6, "Dzień dobry."),
         Segment(0.7, 0.9, "Tak?"),
         Segment(1.0, 1.2, "Nie!"),
-        Segment(1.3, 1.6, "Gustaw tak"),
+        Segment(1.3, 1.6, "Gustav tak"),
     ]
     assert make_segments([]) == []
 
@@ -262,7 +262,7 @@ class FakeModel:
 def test_transcribe_pads_the_features_and_ignores_the_prompt() -> None:
     model = FakeModel({1: [(_id("▁Tak"), 0), (_id("."), 3)], 20: [(_id("▁Nie"), 2)]}, encoded_length=25)
     provider = ParakeetProvider(model, VOCABULARY)
-    result = provider.transcribe(numpy.zeros(2 * SAMPLE_RATE, dtype=numpy.float32), "pl", "Gustaw")
+    result = provider.transcribe(numpy.zeros(2 * SAMPLE_RATE, dtype=numpy.float32), "pl", "Gustav")
     assert model.encode_calls == [((1, MEL_BANDS, ENCODER_FRAMES), 201)]
     assert result.text == "Tak. Nie"
     assert result.language == "pl"
@@ -313,8 +313,8 @@ def test_the_default_configuration_has_the_parakeet_provider() -> None:
 def test_the_parakeet_module_does_not_import_openvino() -> None:
     code = (
         "import pathlib, sys, numpy; "
-        "from gustaw_audio_service.worker.parakeet import ParakeetProvider; "
-        "from gustaw_audio_service.worker.parakeet_features import features; "
+        "from gustav_audio_service.worker.parakeet import ParakeetProvider; "
+        "from gustav_audio_service.worker.parakeet_features import features; "
         "ParakeetProvider().languages(pathlib.Path('.')); features(numpy.zeros(1600, dtype=numpy.float32)); "
         "print(sorted(name for name in sys.modules if name.startswith('openvino')))"
     )

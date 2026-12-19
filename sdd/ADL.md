@@ -65,8 +65,8 @@ The commit ID of each entry below is the last commit of voice_code at the time o
 - 20261118-16 Nestor f14580d6dd95 The model list has an entry for auto; an unknown model gives 404 model_not_found
 - 20261118-17 Nestor f14580d6dd95 The container runs as the user of the host clone, with the models in a Docker volume and the temporary audio in a tmpfs
 - 20261118-18 Nestor f14580d6dd95 The image holds only committed code; update.sh builds it from git archive of the current commit
-- 20261129-01 Nestor 0186dadfc5d4 The Python package is gustaw_audio_service, and the environment variable of the models folder is GUSTAW_AUDIO_SERVICE_MODELS_DIR
-- 20261129-02 Opus-5.5 0186dadfc5d4 The Docker volume of the models is gustaw_audio_service_models
+- 20261129-01 Nestor 0186dadfc5d4 The Python package is gustav_audio_service, and the environment variable of the models folder is GUSTAV_AUDIO_SERVICE_MODELS_DIR
+- 20261129-02 Opus-5.5 0186dadfc5d4 The Docker volume of the models is gustav_audio_service_models
 - 20261130-01 Opus-5.5 945c47e29418 The voice activity detector is Silero VAD v6.2 in the if-less ONNX format with OpenVINO in the main process, on a configured device
 - 20261130-02 Opus-5.5 945c47e29418 The container runs as the service user of the host, else as the user that runs prepare.sh, with the group render of the host and never as root
 - 20261130-03 Opus-5.5 945c47e29418 The models, the files of the Hugging Face client and the compile caches of OpenVINO are in the cache folder of the process user, a bind mount; HOME, /tmp and the temporary audio are tmpfs, and the rootfs is read-only
@@ -153,7 +153,7 @@ The commit ID of each entry below is the last commit of voice_code at the time o
 - 20261205-01 Nestor 9d046d8dd79f The decoded audio of all requests in the request list is at most MAX_TOTAL_AUDIO; a request that is not a priority request can use MAX_TOTAL_AUDIO less PRIORITY_AUDIO_RESERVE
 - 20261205-02 Nestor 9d046d8dd79f The decoder stops at the free audio time of the request, and the request gets 413 audio_too_long
 - 20261205-03 Nestor f11485765221 The base image floats: the Dockerfile names it by tag, update.sh pulls the tag and builds from its digest, and each build upgrades the apt packages from the live archive; this replaces the apt snapshot
-- 20261205-04 Nestor f11485765221 update.sh keeps the image of the last build as gustaw_audio_service:previous for a rollback; --purge does not remove it
+- 20261205-04 Nestor f11485765221 update.sh keeps the image of the last build as gustav_audio_service:previous for a rollback; --purge does not remove it
 - 20261205-05 Nestor de327d38fd36 The memory of all requests in the request list is at most MAX_REQUEST_MEMORY: the upload until the end of the decode, then the decoded audio; the service has no limit of the audio time
 - 20261205-06 Nestor de327d38fd36 A request that is not a priority request can use MAX_REQUEST_MEMORY less PRIORITY_MEMORY_RESERVE
 - 20261205-07 Opus-5.5 de327d38fd36 An upload over the free memory of its class, or decoded audio over the free memory less the upload, gives 413 request_memory_exceeded; this replaces audio_too_long
@@ -168,7 +168,7 @@ The commit ID of each entry below is the last commit of voice_code at the time o
 - 20261206-08 Opus-5.5 ed6741eca073 Each engine provider class declares its backends and its chunk limit; the configuration validation reads them from the provider
 - 20261206-09 Opus-5.5 0733995fb17f The key of the model of the voice activity detector is the configuration value split.vad_model
 - 20261207-01 Opus-5.5 373efef31755 The warning prompt_ignored comes only when the worker of the request, or the primary of a combined configuration, has no prompt capability; this changes 20261130-31
-- 20261211-01 Nestor 7fa18eb855ca A tag gustaw_audio_service-vX.Y.Z runs the tests, builds the image from the repository files only, pushes ghcr.io/npstash/gustaw_audio_service:X.Y.Z and :latest, and publishes a release with the deploy bundle and SHA256SUMS; this replaces update.sh and changes 20261118-18, 20261205-03 and 20261205-04
+- 20261211-01 Nestor 7fa18eb855ca A tag gustav_audio_service-vX.Y.Z runs the tests, builds the image from the repository files only, pushes ghcr.io/npstash/gustav_audio_service:X.Y.Z and :latest, and publishes a release with the deploy bundle and SHA256SUMS; this replaces update.sh and changes 20261118-18, 20261205-03 and 20261205-04
 - 20261211-02 Nestor 7fa18eb855ca The grants file of the credential daemon is maya-auth-vaultkeeper-daemon-grants.yaml; the service reads no secret and has no grants file
 - 20261214-01 Nestor 33246614fe79 The verbose result has the text of each worker of the request in the field transcriptions; a client decides what a difference means
 - 20261216-01 Nestor c3582f872b69 The service can listen on more than one address; a host adds the gateway of the default Docker bridge for clients in containers, with no authentication

@@ -15,8 +15,8 @@ from pathlib import Path
 import numpy
 import pytest
 
-from gustaw_audio_service.main.decoder import AudioLimitError, DecodedAudio, DecodeError
-from gustaw_audio_service.main.ffmpeg_decoder import FfmpegDecoder
+from gustav_audio_service.main.decoder import AudioLimitError, DecodedAudio, DecodeError
+from gustav_audio_service.main.ffmpeg_decoder import FfmpegDecoder
 
 pytestmark = [pytest.mark.target, pytest.mark.target_ffmpeg]
 

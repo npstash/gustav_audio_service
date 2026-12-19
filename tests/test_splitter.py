@@ -9,11 +9,11 @@ import numpy
 import pytest
 
 from fake_vad import FakeVad
-from gustaw_audio_service.main.chunks import Chunk, CutKind
-from gustaw_audio_service.main.decoder import DecodedAudio
-from gustaw_audio_service.main.splitter import Split, VadSplitter, plan_chunks, seconds_to_samples
-from gustaw_audio_service.main.vad import Probabilities, Silence
-from gustaw_audio_service.shared import SAMPLE_RATE, Audio
+from gustav_audio_service.main.chunks import Chunk, CutKind
+from gustav_audio_service.main.decoder import DecodedAudio
+from gustav_audio_service.main.splitter import Split, VadSplitter, plan_chunks, seconds_to_samples
+from gustav_audio_service.main.vad import Probabilities, Silence
+from gustav_audio_service.shared import SAMPLE_RATE, Audio
 
 MAX_S: float = 30.0
 OVERLAP_S: float = 4.0

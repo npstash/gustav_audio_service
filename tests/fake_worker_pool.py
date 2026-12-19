@@ -10,8 +10,8 @@ import asyncio
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
-from gustaw_audio_service.main.worker_pool import WorkerPool
-from gustaw_audio_service.shared import (
+from gustav_audio_service.main.worker_pool import WorkerPool
+from gustav_audio_service.shared import (
     SAMPLE_RATE,
     Audio,
     Capabilities,

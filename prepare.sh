@@ -14,8 +14,8 @@
 # The script changes no host folder or file that exists. It replaces the files of the deploy folder.
 set -euo pipefail
 
-SERVICE="gustaw_audio_service"
-APP_FOLDER="gustaw_audio_service"
+SERVICE="gustav_audio_service"
+APP_FOLDER="gustav_audio_service"
 # The group of the host that owns /dev/dri/renderD128 and /dev/accel/accel0.
 RENDER_GROUP="render"
 DEVICES="/dev/dri /dev/accel/accel0"

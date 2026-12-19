@@ -8,10 +8,10 @@ from collections.abc import Mapping
 import pytest
 
 from fake_worker_pool import FakeWorkerPool
-from gustaw_audio_service.config import CombinedConfig, ConfigItem, EngineConfig, ModelSource
-from gustaw_audio_service.main.errors import InvalidValueError, ModelNotFoundError, ServiceError
-from gustaw_audio_service.main.selection import Catalog, RequestClass, select
-from gustaw_audio_service.shared import Capabilities
+from gustav_audio_service.config import CombinedConfig, ConfigItem, EngineConfig, ModelSource
+from gustav_audio_service.main.errors import InvalidValueError, ModelNotFoundError, ServiceError
+from gustav_audio_service.main.selection import Catalog, RequestClass, select
+from gustav_audio_service.shared import Capabilities
 
 P = RequestClass.PRIORITY
 N = RequestClass.NORMAL

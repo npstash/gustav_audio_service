@@ -1,15 +1,15 @@
 # Image of the audio service.
 # The build context is the root of the repository. .dockerignore keeps out the git data and the local files.
 # The base image floats: ARG BASE_IMAGE names it by tag. The release workflow pulls the tag and gives BASE_IMAGE with
-# the digest of the pulled image, so the label gustaw.base.image records the digest.
+# the digest of the pulled image, so the label gustav.base.image records the digest.
 # Each build upgrades the apt packages from the live Ubuntu archive. For fixes of OS packages, deploy again.
 ARG BASE_IMAGE=ubuntu:26.04
 FROM ${BASE_IMAGE}
 ARG BASE_IMAGE
-LABEL gustaw.base.image=${BASE_IMAGE}
+LABEL gustav.base.image=${BASE_IMAGE}
 # The release workflow sets BUILD_TIME at each build: each later step runs again, and apt upgrades the packages.
 ARG BUILD_TIME=unknown
-LABEL gustaw.build.time=${BUILD_TIME}
+LABEL gustav.build.time=${BUILD_TIME}
 
 # The user-space NPU driver: a pinned release of github.com/intel/linux-npu-driver for Ubuntu 26.04.
 ARG NPU_DRIVER_VERSION=1.38.0
@@ -25,9 +25,9 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1 \
     PATH=/opt/venv/bin:$PATH \
-    GUSTAW_AUDIO_SERVICE_MODELS_DIR=/home/gustaw_audio_service/.cache/gustaw_audio_service/models \
-    HF_HOME=/home/gustaw_audio_service/.cache/gustaw_audio_service/huggingface \
-    GUSTAW_AUDIO_SERVICE_AUDIO_DIR=/tmp/audio
+    GUSTAV_AUDIO_SERVICE_MODELS_DIR=/home/gustav_audio_service/.cache/gustav_audio_service/models \
+    HF_HOME=/home/gustav_audio_service/.cache/gustav_audio_service/huggingface \
+    GUSTAV_AUDIO_SERVICE_AUDIO_DIR=/tmp/audio
 
 # Python 3.14, ffmpeg and the Level Zero runtime of the GPU of the distribution. A later step installs OpenCL.
 # libze1 is the Level Zero loader of the distribution. libtbb12 is a dependency of the NPU compiler.
@@ -74,12 +74,12 @@ RUN python3 -m venv /opt/venv \
     && pip install -r /tmp/pins.txt \
     && rm /tmp/requirements.txt /tmp/pins.txt
 
-COPY . /opt/gustaw_audio_service
-WORKDIR /opt/gustaw_audio_service
+COPY . /opt/gustav_audio_service
+WORKDIR /opt/gustav_audio_service
 RUN pip install -r requirements.txt
 
 # Declared here, not at the top: each RUN after an ARG depends on its value, and a new commit would rebuild each layer.
 ARG COMMIT=unknown
-ENV GUSTAW_AUDIO_SERVICE_COMMIT=${COMMIT}
-ENTRYPOINT ["python", "-m", "gustaw_audio_service"]
+ENV GUSTAV_AUDIO_SERVICE_COMMIT=${COMMIT}
+ENTRYPOINT ["python", "-m", "gustav_audio_service"]
 CMD ["serve"]

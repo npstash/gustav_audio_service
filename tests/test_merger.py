@@ -2,8 +2,8 @@
 
 import pytest
 
-from gustaw_audio_service.main.chunks import Chunk, CutKind
-from gustaw_audio_service.main.merger import (
+from gustav_audio_service.main.chunks import Chunk, CutKind
+from gustav_audio_service.main.merger import (
     OVERLAP_KEPT,
     OverlapMerger,
     Transcript,
@@ -11,8 +11,8 @@ from gustaw_audio_service.main.merger import (
     TranscriptWord,
     normalize_word,
 )
-from gustaw_audio_service.main.splitter import seconds_to_samples
-from gustaw_audio_service.shared import ChunkResult, Segment, Word
+from gustav_audio_service.main.splitter import seconds_to_samples
+from gustav_audio_service.shared import ChunkResult, Segment, Word
 
 MIN_MATCH: int = 2
 

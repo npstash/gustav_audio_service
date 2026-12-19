@@ -5,7 +5,7 @@ import pickle
 import numpy
 import pytest
 
-from gustaw_audio_service.shared import (
+from gustav_audio_service.shared import (
     SAMPLE_RATE,
     Capabilities,
     ChunkFailedError,
@@ -16,7 +16,7 @@ from gustaw_audio_service.shared import (
     audio_duration,
     check_audio,
 )
-from gustaw_audio_service.worker.messages import (
+from gustav_audio_service.worker.messages import (
     ChunkDone,
     ChunkError,
     LoadFailed,
@@ -73,10 +73,10 @@ def test_chunk_failed_error_has_its_fields() -> None:
 
 def test_messages_survive_pickle() -> None:
     audio = numpy.arange(16, dtype=numpy.float32)
-    request = TranscribeRequest(chunk_id=7, audio=audio, language="pl", prompt="Gustaw")
+    request = TranscribeRequest(chunk_id=7, audio=audio, language="pl", prompt="Gustav")
     copy = to_worker(pickle.loads(pickle.dumps(request)))
     assert isinstance(copy, TranscribeRequest)
-    assert (copy.chunk_id, copy.language, copy.prompt) == (7, "pl", "Gustaw")
+    assert (copy.chunk_id, copy.language, copy.prompt) == (7, "pl", "Gustav")
     assert copy.audio.dtype == numpy.float32
     assert numpy.array_equal(copy.audio, audio)
     assert isinstance(to_worker(pickle.loads(pickle.dumps(Shutdown()))), Shutdown)

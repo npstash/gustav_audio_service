@@ -1,5 +1,10 @@
 # Releases
 
+## 0.0.4 — 2026-12-19 — dd1cdb5a5655
+
+### Functional changes
+- The project has the new name gustav. The image is `ghcr.io/npstash/gustav_audio_service`, and the service, its environment variables and its folders use the name `gustav_audio_service`.
+
 ## 0.0.3 — 2026-12-16 — bf77e5d8fb98
 
 ### Functional changes

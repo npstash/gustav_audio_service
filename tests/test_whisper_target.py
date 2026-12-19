@@ -9,11 +9,11 @@ from pathlib import Path
 import numpy
 import pytest
 
-from gustaw_audio_service.config import load_config
-from gustaw_audio_service.download import is_present, model_dir, models_dir
-from gustaw_audio_service.shared import SAMPLE_RATE
-from gustaw_audio_service.worker.process import prepare_caches
-from gustaw_audio_service.worker.whisper import WhisperProvider
+from gustav_audio_service.config import load_config
+from gustav_audio_service.download import is_present, model_dir, models_dir
+from gustav_audio_service.shared import SAMPLE_RATE
+from gustav_audio_service.worker.process import prepare_caches
+from gustav_audio_service.worker.whisper import WhisperProvider
 
 CONFIGURATION_ID: str = "whisper-turbo-gpu"
 

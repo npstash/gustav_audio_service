@@ -9,9 +9,9 @@ server:
 # The provider gives the backends of the engine and its chunk limit (sdd/DESIGN.md, section 6.2.2).
 engines:
   whisper:
-    provider: gustaw_audio_service.worker.whisper:WhisperProvider
+    provider: gustav_audio_service.worker.whisper:WhisperProvider
   parakeet:
-    provider: gustaw_audio_service.worker.parakeet:ParakeetProvider
+    provider: gustav_audio_service.worker.parakeet:ParakeetProvider
 
 # A worker configuration has the engine, the model and the backend of one worker process.
 # "engine" is a key of "engines".

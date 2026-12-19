@@ -3,10 +3,10 @@
 import numpy
 import pytest
 
-from gustaw_audio_service.main.chunks import Chunk, CutKind
-from gustaw_audio_service.main.preprocess import EMPTY_RESULT, TimeMap, chunk_speech, join, shift
-from gustaw_audio_service.main.vad import Speech
-from gustaw_audio_service.shared import SAMPLE_RATE, ChunkResult, Segment, Word
+from gustav_audio_service.main.chunks import Chunk, CutKind
+from gustav_audio_service.main.preprocess import EMPTY_RESULT, TimeMap, chunk_speech, join, shift
+from gustav_audio_service.main.vad import Speech
+from gustav_audio_service.shared import SAMPLE_RATE, ChunkResult, Segment, Word
 
 # A chunk from sample 1000 to sample 5000 of the audio, after a cut at a silence.
 CHUNK: Chunk = Chunk(1, 1000, 5000, 0, CutKind.SILENCE)

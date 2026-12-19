@@ -10,17 +10,17 @@ import numpy
 import pytest
 
 import fake_engine
-from gustaw_audio_service.config import load_config
-from gustaw_audio_service.main.process_pool import ProcessWorkerPool, worker_specs
-from gustaw_audio_service.shared import (
+from gustav_audio_service.config import load_config
+from gustav_audio_service.main.process_pool import ProcessWorkerPool, worker_specs
+from gustav_audio_service.shared import (
     ChunkFailedError,
     FailureReason,
     UnknownConfigurationError,
     WorkerLoadError,
     WorkerPoolStoppedError,
 )
-from gustaw_audio_service.worker.engine import EngineFactory
-from gustaw_audio_service.worker.process import OPENVINO_CACHE_FOLDER, WorkerSpec
+from gustav_audio_service.worker.engine import EngineFactory
+from gustav_audio_service.worker.process import OPENVINO_CACHE_FOLDER, WorkerSpec
 
 CHUNK_TIMEOUT_S: float = 2.0
 STOP_GRACE_S: float = 2.0
@@ -97,8 +97,8 @@ def test_failed_load_at_start_raises_and_stops_each_worker(tmp_path: Path) -> No
 
 def test_run_returns_the_chunk_result(tmp_path: Path) -> None:
     async def body(pool: ProcessWorkerPool) -> None:
-        result = await pool.run("fake-gpu", fake_engine.chunk(fake_engine.OK), "pl", "Gustaw")
-        assert result.text == "samples 1600 prompt Gustaw"
+        result = await pool.run("fake-gpu", fake_engine.chunk(fake_engine.OK), "pl", "Gustav")
+        assert result.text == "samples 1600 prompt Gustav"
         assert result.language == "pl"
         assert result.segments[0].end == pytest.approx(0.1)
 

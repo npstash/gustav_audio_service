@@ -13,8 +13,8 @@ from pathlib import Path
 
 import numpy
 
-from gustaw_audio_service.shared import BACKENDS, GPU, Audio, Capabilities, ChunkResult, Segment, Word, audio_duration
-from gustaw_audio_service.worker.engine import EngineProvider
+from gustav_audio_service.shared import BACKENDS, GPU, Audio, Capabilities, ChunkResult, Segment, Word, audio_duration
+from gustav_audio_service.worker.engine import EngineProvider
 
 OK: float = 0.0
 ERROR: float = 1.0

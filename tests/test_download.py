@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from gustaw_audio_service import cli
-from gustaw_audio_service.config import CONFIG_FILE, CONFIG_FOLDER, DEFAULT_CONFIG_PATH, ModelSource, load_config
-from gustaw_audio_service.download import (
+from gustav_audio_service import cli
+from gustav_audio_service.config import CONFIG_FILE, CONFIG_FOLDER, DEFAULT_CONFIG_PATH, ModelSource, load_config
+from gustav_audio_service.download import (
     DEFAULT_MODELS_DIR,
     MODELS_DIR_ENV,
     REVISION_FILE,
@@ -125,7 +125,7 @@ def test_cli_serve_downloads_then_stops_when_a_model_does_not_load(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setenv(MODELS_DIR_ENV, str(tmp_path))
-    monkeypatch.setenv("GUSTAW_AUDIO_SERVICE_AUDIO_DIR", str(tmp_path / "audio"))
+    monkeypatch.setenv("GUSTAV_AUDIO_SERVICE_AUDIO_DIR", str(tmp_path / "audio"))
     snapshot = FakeSnapshot()
     # The fake download writes no model file: the voice activity detector does not load.
     assert cli.main(["--config", str(DEFAULT_CONFIG_PATH), "serve"], snapshot) == cli.EXIT_FAILURE

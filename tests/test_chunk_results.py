@@ -2,7 +2,7 @@
 
 import pytest
 
-from gustaw_audio_service.main.chunk_results import (
+from gustav_audio_service.main.chunk_results import (
     RepetitionRule,
     combine_results,
     guard_gaps,
@@ -10,7 +10,7 @@ from gustaw_audio_service.main.chunk_results import (
     remove_repetitions,
     remove_tokens,
 )
-from gustaw_audio_service.shared import ChunkResult, Segment, Word
+from gustav_audio_service.shared import ChunkResult, Segment, Word
 
 # REPEAT_WORDS (6) and REPEAT_MAX (3) of DESIGN, section 12.
 RULE: RepetitionRule = RepetitionRule(6, 3)

@@ -17,7 +17,7 @@ import fake_pipeline
 from fake_pipeline import FakeClock, FakeDecoder, FakeSplitter, chunk_tag, upload
 from fake_vad import FakeVad
 from fake_worker_pool import FakeCall, FakeWorkerPool
-from gustaw_audio_service.main.errors import (
+from gustav_audio_service.main.errors import (
     DecodeFailedError,
     InvalidValueError,
     ModelNotFoundError,
@@ -26,13 +26,13 @@ from gustaw_audio_service.main.errors import (
     RequestMemoryError,
     RequestListFullError,
 )
-from gustaw_audio_service.main.chunk_results import RepetitionRule
-from gustaw_audio_service.main.vad import FRAME_SAMPLES, Probabilities
-from gustaw_audio_service.main.merger import OverlapMerger
-from gustaw_audio_service.main.requests import SAMPLE_BYTES, RequestList
-from gustaw_audio_service.main.service import PROMPT_IGNORED, ScheduledTranscriptionService
-from gustaw_audio_service.main.transcription import RequestHandle, RequestState, TranscriptionForm
-from gustaw_audio_service.shared import SAMPLE_RATE, Audio, Capabilities, ChunkFailedError, ChunkResult, FailureReason, Segment, Word
+from gustav_audio_service.main.chunk_results import RepetitionRule
+from gustav_audio_service.main.vad import FRAME_SAMPLES, Probabilities
+from gustav_audio_service.main.merger import OverlapMerger
+from gustav_audio_service.main.requests import SAMPLE_BYTES, RequestList
+from gustav_audio_service.main.service import PROMPT_IGNORED, ScheduledTranscriptionService
+from gustav_audio_service.main.transcription import RequestHandle, RequestState, TranscriptionForm
+from gustav_audio_service.shared import SAMPLE_RATE, Audio, Capabilities, ChunkFailedError, ChunkResult, FailureReason, Segment, Word
 from test_selection import (
     ALIASES,
     COMBO,
@@ -611,7 +611,7 @@ def test_load_failed_fails_the_waiting_requests_of_that_worker(tmp_path: Path) -
 def test_progress_state_language_and_result(tmp_path: Path) -> None:
     async def body(harness: Harness) -> None:
         harness.decoder.gates.close(1)
-        handle = await harness.submit(1, 3, A2_GPU, language="pl", prompt="Gustaw")
+        handle = await harness.submit(1, 3, A2_GPU, language="pl", prompt="Gustav")
         assert (handle.status, handle.chunks_done, handle.chunks_total) == (RequestState.QUEUED, 0, None)
         harness.decoder.gates.open(1)
         await settle()
@@ -619,7 +619,7 @@ def test_progress_state_language_and_result(tmp_path: Path) -> None:
         assert harness.splitter.calls == [(1, 30)]
         for index in range(3):
             call = harness.call(1, index)
-            assert (call.language, call.prompt) == ("pl", "Gustaw")
+            assert (call.language, call.prompt) == ("pl", "Gustav")
             await harness.complete(1, index)
             assert handle.chunks_done == index + 1
         assert handle.status is RequestState.DONE

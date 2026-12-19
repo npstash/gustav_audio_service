@@ -2,7 +2,7 @@
 # Commands of the audio service on a development host. A release tag builds the image.
 #   run.sh test [pytest args]         in a venv: install the dev requirements and run the tests (CI)
 #   run.sh download [--config FILE]   in a venv: download the models into the models folder
-# The models folder is GUSTAW_AUDIO_SERVICE_MODELS_DIR, else .local_assets/models/ of the project.
+# The models folder is GUSTAV_AUDIO_SERVICE_MODELS_DIR, else .local_assets/models/ of the project.
 set -euo pipefail
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$dir"
@@ -32,7 +32,7 @@ case "${1:-}" in
         # The Hugging Face client keeps its own files in the project.
         export HF_HOME="${HF_HOME:-$dir/.local_assets/huggingface}"
         # The options go before the sub-command: they are options of the main parser.
-        exec .venv/bin/python -m gustaw_audio_service "$@" download ;;
+        exec .venv/bin/python -m gustav_audio_service "$@" download ;;
     *)
         echo "usage: run.sh test [pytest args] | run.sh download [--config FILE]" >&2
         exit 2 ;;

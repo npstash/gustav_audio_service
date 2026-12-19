@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 import fake_engine
-from gustaw_audio_service.worker.messages import (
+from gustav_audio_service.worker.messages import (
     ChunkDone,
     ChunkError,
     FromWorker,
@@ -21,7 +21,7 @@ from gustaw_audio_service.worker.messages import (
     TranscribeRequest,
     from_worker,
 )
-from gustaw_audio_service.worker.process import (
+from gustav_audio_service.worker.process import (
     EXIT_LOAD_FAILED,
     EXIT_OK,
     NEO_CACHE_ENV,
@@ -82,7 +82,7 @@ def worker(tmp_path: Path) -> Iterator[Worker]:
 
 
 def _request(chunk_id: int, behaviour: float) -> TranscribeRequest:
-    return TranscribeRequest(chunk_id=chunk_id, audio=fake_engine.chunk(behaviour), language=None, prompt="Gustaw")
+    return TranscribeRequest(chunk_id=chunk_id, audio=fake_engine.chunk(behaviour), language=None, prompt="Gustav")
 
 
 def test_worker_loads_then_reports_ready(worker: Worker, tmp_path: Path) -> None:
@@ -114,7 +114,7 @@ def test_worker_transcribes_each_chunk(worker: Worker) -> None:
         reply = worker.receive()
         assert isinstance(reply, ChunkDone)
         assert reply.chunk_id == chunk_id
-        assert reply.result.text == "samples 1600 prompt Gustaw"
+        assert reply.result.text == "samples 1600 prompt Gustav"
         assert reply.result.language == "en"
 
 

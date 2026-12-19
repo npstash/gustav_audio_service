@@ -2,15 +2,15 @@
 
 import pytest
 
-from gustaw_audio_service.main.errors import (
+from gustav_audio_service.main.errors import (
     InternalServerError,
     InvalidValueError,
     ModelNotFoundError,
     RequestListFullError,
 )
-from gustaw_audio_service.main.forms import FORM_OVERHEAD_BYTES, body_limit_bytes, parse_fields, upload_limit_bytes
-from gustaw_audio_service.main.merger import MergeWarning, Transcript, TranscriptSegment, WorkerText
-from gustaw_audio_service.main.responses import (
+from gustav_audio_service.main.forms import FORM_OVERHEAD_BYTES, body_limit_bytes, parse_fields, upload_limit_bytes
+from gustav_audio_service.main.merger import MergeWarning, Transcript, TranscriptSegment, WorkerText
+from gustav_audio_service.main.responses import (
     ResponseFormat,
     SpeakersMode,
     error_body,
@@ -19,9 +19,9 @@ from gustaw_audio_service.main.responses import (
     service_error,
 )
 from fake_worker_pool import FakeWorkerPool
-from gustaw_audio_service.config import CombinedConfig, ConfigItem, EngineConfig
-from gustaw_audio_service.main.selection import Catalog
-from gustaw_audio_service.shared import WorkerPoolStoppedError
+from gustav_audio_service.config import CombinedConfig, ConfigItem, EngineConfig
+from gustav_audio_service.main.selection import Catalog
+from gustav_audio_service.shared import WorkerPoolStoppedError
 from test_selection import MODELS, B_CAPABILITIES, A_CAPABILITIES
 
 
@@ -152,7 +152,7 @@ def test_model_entries_of_the_configurations_and_of_the_aliases() -> None:
         "b",
         "default",
     ]
-    common = {"object": "model", "created": 7, "owned_by": "gustaw_audio_service"}
+    common = {"object": "model", "created": 7, "owned_by": "gustav_audio_service"}
     assert data[0] == {
         "id": "a-gpu",
         **common,

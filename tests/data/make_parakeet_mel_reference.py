@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy
 
-from gustaw_audio_service.shared import SAMPLE_RATE, Audio
+from gustav_audio_service.shared import SAMPLE_RATE, Audio
 
 # The fixture file and the parakeet model of config/config.yaml.
 REFERENCE_FILE: Path = Path(__file__).resolve().parent / "parakeet_mel_reference.npy"
@@ -48,7 +48,7 @@ def _preprocessor_path() -> Path:
     """Download nemo128.onnx of the parakeet model at the revision of the configuration."""
     from huggingface_hub import hf_hub_download
 
-    from gustaw_audio_service.config import load_config
+    from gustav_audio_service.config import load_config
 
     model = load_config().models[PARAKEET_MODEL]
     return Path(hf_hub_download(model.repo, PREPROCESSOR_FILE, revision=model.revision))
@@ -56,7 +56,7 @@ def _preprocessor_path() -> Path:
 
 def main() -> int:
     """Write REFERENCE_FILE and print the largest difference to the NumPy features."""
-    from gustaw_audio_service.worker.parakeet_features import features
+    from gustav_audio_service.worker.parakeet_features import features
 
     onnxruntime = importlib.import_module("onnxruntime")
     session: object = onnxruntime.InferenceSession(str(_preprocessor_path()), providers=["CPUExecutionProvider"])

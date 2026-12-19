@@ -10,9 +10,9 @@ from pathlib import Path
 import numpy
 import pytest
 
-from gustaw_audio_service.config import load_config
-from gustaw_audio_service.shared import GPU, SAMPLE_RATE, Segment, Word
-from gustaw_audio_service.worker.whisper import (
+from gustav_audio_service.config import load_config
+from gustav_audio_service.shared import GPU, SAMPLE_RATE, Segment, Word
+from gustav_audio_service.worker.whisper import (
     GENERATION_CONFIG_FILE,
     WHISPER_LANGUAGES,
     WhisperProvider,
@@ -61,21 +61,21 @@ class FakePipeline:
 
 def _result() -> FakeResult:
     return FakeResult(
-        texts=[" Dzień dobry, Gustaw."],
+        texts=[" Dzień dobry, Gustav."],
         language="<|pl|>",
-        chunks=[FakeChunk(0.0, 1.2, " Dzień dobry,"), FakeChunk(1.2, -1.0, " Gustaw.")],
-        words=[FakeWord(0.0, 0.5, " Dzień"), FakeWord(0.5, 1.2, " dobry,"), FakeWord(1.3, 2.5, " Gustaw.")],
+        chunks=[FakeChunk(0.0, 1.2, " Dzień dobry,"), FakeChunk(1.2, -1.0, " Gustav.")],
+        words=[FakeWord(0.0, 0.5, " Dzień"), FakeWord(0.5, 1.2, " dobry,"), FakeWord(1.3, 2.5, " Gustav.")],
     )
 
 
 def test_convert_result_strips_the_texts_and_clamps_the_times() -> None:
     result = convert_result(_result(), duration=2.0, language=None)
-    assert result.text == "Dzień dobry, Gustaw."
+    assert result.text == "Dzień dobry, Gustav."
     assert result.language == "pl"
     # The open end of the last segment becomes the end of the chunk.
-    assert result.segments == (Segment(0.0, 1.2, "Dzień dobry,"), Segment(1.2, 2.0, "Gustaw."))
+    assert result.segments == (Segment(0.0, 1.2, "Dzień dobry,"), Segment(1.2, 2.0, "Gustav."))
     # A word end after the chunk end becomes the chunk end.
-    assert result.words == (Word(0.0, 0.5, "Dzień"), Word(0.5, 1.2, "dobry,"), Word(1.3, 2.0, "Gustaw."))
+    assert result.words == (Word(0.0, 0.5, "Dzień"), Word(0.5, 1.2, "dobry,"), Word(1.3, 2.0, "Gustav."))
 
 
 @pytest.mark.parametrize("chunks", [None, []], ids=["none", "empty"])
@@ -101,12 +101,12 @@ def test_language_token_and_code() -> None:
 
 def test_generate_options_ask_for_times_and_pass_language_and_prompt() -> None:
     assert generate_options(None, None) == {"return_timestamps": True, "word_timestamps": True, "task": "transcribe"}
-    assert generate_options("pl", "Gustaw, NUC") == {
+    assert generate_options("pl", "Gustav, NUC") == {
         "return_timestamps": True,
         "word_timestamps": True,
         "task": "transcribe",
         "language": "<|pl|>",
-        "hotwords": "Gustaw, NUC",
+        "hotwords": "Gustav, NUC",
     }
 
 
@@ -118,9 +118,9 @@ def test_pipeline_options_have_cache_dir_only_with_a_cache_folder(tmp_path: Path
 def test_transcribe_calls_generate_with_the_samples() -> None:
     pipeline = FakePipeline(_result())
     provider = WhisperProvider(pipeline)
-    result = provider.transcribe(numpy.zeros(2 * SAMPLE_RATE, dtype=numpy.float32), "pl", "Gustaw")
-    assert pipeline.calls == [(2 * SAMPLE_RATE, generate_options("pl", "Gustaw"))]
-    assert result.text == "Dzień dobry, Gustaw."
+    result = provider.transcribe(numpy.zeros(2 * SAMPLE_RATE, dtype=numpy.float32), "pl", "Gustav")
+    assert pipeline.calls == [(2 * SAMPLE_RATE, generate_options("pl", "Gustav"))]
+    assert result.text == "Dzień dobry, Gustav."
     assert provider.capabilities.names() == ("language_detection", "prompt", "word_times")
 
 
@@ -140,9 +140,9 @@ def test_the_default_configuration_has_the_whisper_provider() -> None:
 
 def test_the_main_process_modules_do_not_import_openvino() -> None:
     code = (
-        "import pathlib, sys, gustaw_audio_service.main.server, gustaw_audio_service.config; "
-        "gustaw_audio_service.config.load_config(); "
-        "from gustaw_audio_service.worker.whisper import WhisperProvider; "
+        "import pathlib, sys, gustav_audio_service.main.server, gustav_audio_service.config; "
+        "gustav_audio_service.config.load_config(); "
+        "from gustav_audio_service.worker.whisper import WhisperProvider; "
         "WhisperProvider().languages(pathlib.Path('.')); "
         "print(sorted(name for name in sys.modules if name.startswith('openvino')))"
     )

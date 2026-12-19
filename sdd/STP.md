@@ -10,7 +10,7 @@ The test data is in `tests/data/`:
 
 ## 1. Unit tests
 
-Each test of `tests/test_download.py` sets `XDG_CONFIG_HOME` to a folder without `gustaw_audio_service/config.yaml`. The command line then uses `config/config.yaml` of the project, unless the test writes a user file.
+Each test of `tests/test_download.py` sets `XDG_CONFIG_HOME` to a folder without `gustav_audio_service/config.yaml`. The command line then uses `config/config.yaml` of the project, unless the test writes a user file.
 
 | Test | Description | API |
 | --- | --- | --- |
@@ -29,8 +29,8 @@ Each test of `tests/test_download.py` sets `XDG_CONFIG_HOME` to a folder without
 | `tests/test_config.py::test_a_worker_configuration_can_replace_runtime_layer_caching` | With the neutral configurations: sets RUNTIME_LAYER_CACHING to false and `runtime_layer_caching: true` on `b-npu`, then validates the configuration. Expected: only `b-npu` has the OpenVINO model cache on; `a-gpu` has no own value. | Configuration (DESIGN, section 8.2) |
 | `tests/test_config.py::test_missing_file_raises_config_error` | Loads a file that does not exist. Expected: `ConfigError` that says that the file cannot be read. | Configuration (DESIGN, section 8.2) |
 | `tests/test_config.py::test_bad_yaml_raises_config_error` | Loads a file with YAML that is not valid. Expected: `ConfigError` that names YAML. | Configuration (DESIGN, section 8.2) |
-| `tests/test_config.py::test_user_config_path_uses_xdg_config_home` | Gets the path of the user file with `XDG_CONFIG_HOME` and `HOME` set. Expected: `gustaw_audio_service/config.yaml` below `XDG_CONFIG_HOME`. | Configuration (DESIGN, section 8.2) |
-| `tests/test_config.py::test_user_config_path_falls_back_to_home` | Gets the path of the user file with `XDG_CONFIG_HOME` not set, empty and relative. Expected: each time `.config/gustaw_audio_service/config.yaml` below `HOME`. | Configuration (DESIGN, section 8.2) |
+| `tests/test_config.py::test_user_config_path_uses_xdg_config_home` | Gets the path of the user file with `XDG_CONFIG_HOME` and `HOME` set. Expected: `gustav_audio_service/config.yaml` below `XDG_CONFIG_HOME`. | Configuration (DESIGN, section 8.2) |
+| `tests/test_config.py::test_user_config_path_falls_back_to_home` | Gets the path of the user file with `XDG_CONFIG_HOME` not set, empty and relative. Expected: each time `.config/gustav_audio_service/config.yaml` below `HOME`. | Configuration (DESIGN, section 8.2) |
 | `tests/test_config.py::test_user_config_path_without_an_absolute_folder_is_none` | Gets the path of the user file with no variable set, and with relative values only. Expected: no path. | Configuration (DESIGN, section 8.2) |
 | `tests/test_config.py::test_select_config_path_uses_the_user_file_if_it_exists` | Selects the file with no `--config`: with no configuration folder, with a folder that has no `config.yaml`, with a folder that has it. Expected: the default file in the first two cases, the user file in the last case. | Configuration (DESIGN, section 8.2) |
 | `tests/test_config.py::test_select_config_path_prefers_the_explicit_file` | Selects the file with `--config` and a user file that exists. Expected: the file of `--config`. | Configuration (DESIGN, section 8.2) |
@@ -40,11 +40,11 @@ Each test of `tests/test_download.py` sets `XDG_CONFIG_HOME` to a folder without
 | `tests/test_download.py::test_download_repeats_after_a_revision_change` | Downloads one model, then the same model with a different revision. Expected: the second download makes one call, and `.revision` holds the new revision. | `run.sh download` (section 6.1.6) |
 | `tests/test_download.py::test_failed_download_raises_and_leaves_no_marker` | Downloads one model, then a new revision with a fake that raises an error, then the new revision again. Expected: the failure raises `DownloadError` with the cause and removes `.revision`. The next download makes the call again. | `run.sh download` (section 6.1.6) |
 | `tests/test_download.py::test_first_failure_stops_the_download` | Downloads two models with a fake that raises an error. Expected: `DownloadError`, and no call for the second model. | `run.sh download` (section 6.1.6) |
-| `tests/test_download.py::test_models_dir_comes_from_the_environment` | Gets the models folder with `GUSTAW_AUDIO_SERVICE_MODELS_DIR` set, not set and empty. Expected: the value of the variable if it is set and not empty, else `.local_assets/models/` of the project. | `run.sh download` (section 6.1.6) |
-| `tests/test_download.py::test_cli_download_gets_each_configured_model` | Runs `python -m gustaw_audio_service download` with a fake snapshot function and no configuration file of the user, two times. Expected: exit code 0 both times. The first run makes one call for each model of `config/config.yaml`, with its repository and revision. The second run makes no call. | `run.sh download` (section 6.1.6) |
+| `tests/test_download.py::test_models_dir_comes_from_the_environment` | Gets the models folder with `GUSTAV_AUDIO_SERVICE_MODELS_DIR` set, not set and empty. Expected: the value of the variable if it is set and not empty, else `.local_assets/models/` of the project. | `run.sh download` (section 6.1.6) |
+| `tests/test_download.py::test_cli_download_gets_each_configured_model` | Runs `python -m gustav_audio_service download` with a fake snapshot function and no configuration file of the user, two times. Expected: exit code 0 both times. The first run makes one call for each model of `config/config.yaml`, with its repository and revision. The second run makes no call. | `run.sh download` (section 6.1.6) |
 | `tests/test_download.py::test_cli_download_failure_exits_non_zero` | Runs `download` with a fake that raises an error. Expected: exit code 1, and the error output has the cause. | `run.sh download` (section 6.1.6) |
 | `tests/test_download.py::test_cli_bad_config_exits_non_zero` | Runs `download` with a configuration file that is not valid. Expected: exit code 1, and the error output starts with `error:`. | `run.sh download` (section 6.1.6) |
-| `tests/test_download.py::test_cli_uses_the_config_file_of_the_config_folder` | Writes a copy of `config/config.yaml` with a changed revision into the configuration folder of the user. Runs `download`, then `download` with `--config config/config.yaml`. Expected: exit code 0 both times. The first run uses the changed revision and names the user file in the error output. The second run does not use the changed revision. | `python -m gustaw_audio_service download` (section 6.1.6), configuration (section 8.2) |
+| `tests/test_download.py::test_cli_uses_the_config_file_of_the_config_folder` | Writes a copy of `config/config.yaml` with a changed revision into the configuration folder of the user. Runs `download`, then `download` with `--config config/config.yaml`. Expected: exit code 0 both times. The first run uses the changed revision and names the user file in the error output. The second run does not use the changed revision. | `python -m gustav_audio_service download` (section 6.1.6), configuration (section 8.2) |
 | `tests/test_download.py::test_cli_serve_downloads_then_stops_when_a_model_does_not_load` | Runs `serve` with a fake snapshot function that writes no model file. Expected: the models are downloaded, then exit code 1 with the line `error: the voice activity detector did not load`. | `serve` (section 6.1.6) |
 | `tests/test_shared.py::test_capability_names_follow_the_design_order` | Gets the names of capabilities with all flags on and with only word times. Expected: `language_detection`, `prompt`, `word_times` in this order, and only `word_times`. | Engine provider (section 6.2.2) |
 | `tests/test_shared.py::test_check_audio_accepts_only_float32_mono_with_samples` | Checks float32 mono audio, float64 audio, two-dimensional audio and empty audio. Gets the length of 32000 samples. Expected: no error for the first, `ValueError` for the others, and 2 s. | Worker pool (section 6.2.3) |
@@ -127,7 +127,7 @@ Each test of `tests/test_download.py` sets `XDG_CONFIG_HOME` to a folder without
 | `tests/test_decoder.py::test_a_cancelled_decode_stops_ffmpeg_and_deletes_the_files` | Cancels a decode while the fake ffmpeg waits for 30 s. Expected: `CancelledError` in less than 15 s, and no file stays in the folder. | Decoder (section 6.2.5) |
 | `tests/test_decoder.py::test_close_deletes_the_file` | Decodes a WAV, gets the samples and closes the audio two times; then uses a second audio as a context manager. Expected: the file is deleted, the array of samples stays valid, `samples` raises `ValueError` after `close`, the context manager deletes its file, the folder is empty. | Decoder (section 6.2.5) |
 | `tests/test_decoder.py::test_read_returns_a_copy_of_the_chunk` | Reads a chunk of samples 10 to 20, and a chunk that ends after the audio. Expected: a writable float32 copy with the samples of the chunk, then `ValueError`. | Decoder (section 6.2.5) |
-| `tests/test_decoder.py::test_audio_dir_comes_from_the_environment` | Gets the temporary audio folder with `GUSTAW_AUDIO_SERVICE_AUDIO_DIR` set, not set and empty. Expected: the value of the variable if it is set and not empty, else `.local_assets/audio/` of the project. | Temporary audio folder (section 9.1) |
+| `tests/test_decoder.py::test_audio_dir_comes_from_the_environment` | Gets the temporary audio folder with `GUSTAV_AUDIO_SERVICE_AUDIO_DIR` set, not set and empty. Expected: the value of the variable if it is set and not empty, else `.local_assets/audio/` of the project. | Temporary audio folder (section 9.1) |
 | `tests/test_vad.py::test_thresholds_are_the_silero_defaults` | Gets the thresholds and the frame count of 1, 512 and 513 samples. Expected: VAD_SPEECH_THRESHOLD 0.5, VAD_SILENCE_THRESHOLD 0.35, and 1, 1 and 2 frames. | Voice activity detector (section 6.2.5) |
 | `tests/test_vad.py::test_hysteresis_keeps_speech_between_the_thresholds` | Finds the silences of eight frames with probabilities below, between and above the thresholds. Expected: a value between the thresholds keeps speech and keeps a pause; the silences are the first frame and frames 3 to 5. | Voice activity detector (section 6.2.5) |
 | `tests/test_vad.py::test_find_speech_gives_the_speech_parts_with_the_same_hysteresis` | Finds the speech parts of eight frames with probabilities below, between and above the thresholds and a padded last frame, of two frames with no speech, of two frames with 0.5 and 0.36, and of two probabilities for one frame. Expected: the parts from frame 1 to frame 3 and from frame 6 to the last sample; no part; one part of both frames; `ValueError`. | Voice activity detector (section 6.2.5) |
@@ -288,15 +288,15 @@ Verifies: the deployment (DESIGN, section 9.1), the start of `serve` (section 6.
 
 Preconditions:
 
-- The deployment project of the target host has the folder `gustaw_audio_service`, with `IMAGE_VERSION` of a release in `config/service.env`. The service user exists.
+- The deployment project of the target host has the folder `gustav_audio_service`, with `IMAGE_VERSION` of a release in `config/service.env`. The service user exists.
 - The target host has a GPU and an NPU of Intel, the group `render`, Docker and `curl`.
 - The test folder holds `jfk.flac`, the 11 s sample of the Whisper repository (`tests/jfk.flac` of `openai/whisper`).
 
 Steps:
 
-1. Run `deploy.sh` of the folder `gustaw_audio_service` of the deployment project.
-   Expected: the deploy bundle of the release passes the check of `SHA256SUMS`, Docker pulls the image, and the container `gustaw_audio_service` starts.
-2. Wait until `127.0.0.1:38445` accepts connections. Read `docker logs gustaw_audio_service`.
+1. Run `deploy.sh` of the folder `gustav_audio_service` of the deployment project.
+   Expected: the deploy bundle of the release passes the check of `SHA256SUMS`, Docker pulls the image, and the container `gustav_audio_service` starts.
+2. Wait until `127.0.0.1:38445` accepts connections. Read `docker logs gustav_audio_service`.
    Expected: each model is `present` or downloaded, then the line `listening on 127.0.0.1:38445`. No error.
 3. With the ffmpeg of the image, make `jfk16.wav` (16 kHz, mono, 16-bit) and `long.mp3` (the sample five times, each with 1.5 s of silence).
    Expected: both files exist.

@@ -14,16 +14,16 @@ import pytest
 
 import fake_engine
 import fake_worker_pool
-from gustaw_audio_service.main.process_pool import ProcessWorkerPool
-from gustaw_audio_service.main.worker_pool import WorkerPool
-from gustaw_audio_service.shared import (
+from gustav_audio_service.main.process_pool import ProcessWorkerPool
+from gustav_audio_service.main.worker_pool import WorkerPool
+from gustav_audio_service.shared import (
     Capabilities,
     ChunkResult,
     UnknownConfigurationError,
     WorkerPoolStoppedError,
 )
-from gustaw_audio_service.worker.engine import EngineFactory
-from gustaw_audio_service.worker.process import WorkerSpec
+from gustav_audio_service.worker.engine import EngineFactory
+from gustav_audio_service.worker.process import WorkerSpec
 
 IDS: tuple[str, str] = ("a-gpu", "b-npu")
 type PoolFactory = Callable[[Path], tuple[WorkerPool, Capabilities]]

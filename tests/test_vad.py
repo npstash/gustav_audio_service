@@ -7,7 +7,7 @@ import numpy
 import numpy.typing
 import pytest
 
-from gustaw_audio_service.main.vad import (
+from gustav_audio_service.main.vad import (
     FRAME_SAMPLES,
     SILENCE_THRESHOLD,
     SPEECH_THRESHOLD,
@@ -74,9 +74,9 @@ def test_wrong_number_of_probabilities_raises() -> None:
 
 def test_main_process_modules_of_the_split_do_not_import_openvino() -> None:
     code = (
-        "import sys, gustaw_audio_service.main.decoder, gustaw_audio_service.main.ffmpeg_decoder, "
-        "gustaw_audio_service.main.splitter, gustaw_audio_service.main.merger, "
-        "gustaw_audio_service.main.openvino_vad; "
+        "import sys, gustav_audio_service.main.decoder, gustav_audio_service.main.ffmpeg_decoder, "
+        "gustav_audio_service.main.splitter, gustav_audio_service.main.merger, "
+        "gustav_audio_service.main.openvino_vad; "
         "print(sorted(name for name in sys.modules if name.startswith('openvino')))"
     )
     output = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout
@@ -85,7 +85,7 @@ def test_main_process_modules_of_the_split_do_not_import_openvino() -> None:
 
 def test_the_telemetry_block_stops_the_import_of_the_conversion_tool() -> None:
     code = (
-        "import sys; from gustaw_audio_service.shared import block_openvino_telemetry; "
+        "import sys; from gustav_audio_service.shared import block_openvino_telemetry; "
         "block_openvino_telemetry(); block_openvino_telemetry(); import openvino, openvino_genai; "
         "openvino.Core(); "
         "print(sorted(name for name in sys.modules if name.startswith(('openvino.tools.ovc', 'openvino_telemetry'))))"

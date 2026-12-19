@@ -18,13 +18,13 @@ from aiohttp import test_utils, web
 from fake_pipeline import BAD, CHUNK_SAMPLES, FakeClock, FakeDecoder, FakeSplitter, chunk_tag, upload
 from fake_vad import FakeVad
 from fake_worker_pool import FakeCall, FakeWorkerPool
-from gustaw_audio_service.config import BYTES_PER_MB, Config, DecodeConfig, RequestsConfig, load_config
-from gustaw_audio_service.main.api import Api
-from gustaw_audio_service.main.jobs import MemoryJobStore
-from gustaw_audio_service.main.merger import OverlapMerger
-from gustaw_audio_service.main.selection import RequestClass
-from gustaw_audio_service.main.service import ScheduledTranscriptionService
-from gustaw_audio_service.shared import ChunkFailedError, FailureReason, WorkerPoolStoppedError
+from gustav_audio_service.config import BYTES_PER_MB, Config, DecodeConfig, RequestsConfig, load_config
+from gustav_audio_service.main.api import Api
+from gustav_audio_service.main.jobs import MemoryJobStore
+from gustav_audio_service.main.merger import OverlapMerger
+from gustav_audio_service.main.selection import RequestClass
+from gustav_audio_service.main.service import ScheduledTranscriptionService
+from gustav_audio_service.shared import ChunkFailedError, FailureReason, WorkerPoolStoppedError
 from test_selection import (
     ALIASES,
     COMBO,
@@ -239,7 +239,7 @@ def test_transcription_returns_json_and_verbose_json(tmp_path: Path) -> None:
             "preferences": "speed,,background",
             "response_format": "verbose_json",
             "language": " PL ",
-            "prompt": "Gustaw",
+            "prompt": "Gustav",
             "speakers": "diarize",
             "unknown_field": "ignored",
         }
@@ -258,7 +258,7 @@ def test_transcription_returns_json_and_verbose_json(tmp_path: Path) -> None:
             "transcriptions": [{"model": A2_GPU, "text": "c200 c201", "language": "pl"}],
             "warnings": [],
         }
-        assert [(call.language, call.prompt) for call in harness.pool.calls[2:]] == [("pl", "Gustaw")] * 2
+        assert [(call.language, call.prompt) for call in harness.pool.calls[2:]] == [("pl", "Gustav")] * 2
 
     _run(tmp_path, body, auto_complete=True)
 
@@ -559,7 +559,7 @@ def test_models_lists_the_configurations_then_the_aliases(tmp_path: Path) -> Non
         assert models["object"] == "list"
         entries = {entry["id"]: entry for entry in models["data"]}
         assert list(entries) == [*CONFIGURATIONS, *ALIASES]
-        common = {"object": "model", "created": CREATED, "owned_by": "gustaw_audio_service"}
+        common = {"object": "model", "created": CREATED, "owned_by": "gustav_audio_service"}
         assert entries[A_GPU] == {
             "id": A_GPU,
             **common,

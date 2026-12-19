@@ -11,8 +11,8 @@ import numpy.typing
 import pytest
 
 import fake_ffmpeg
-from gustaw_audio_service.main.chunks import Chunk, CutKind
-from gustaw_audio_service.main.decoder import (
+from gustav_audio_service.main.chunks import Chunk, CutKind
+from gustav_audio_service.main.decoder import (
     AUDIO_DIR_ENV,
     DEFAULT_AUDIO_DIR,
     AudioLimitError,
@@ -20,7 +20,7 @@ from gustaw_audio_service.main.decoder import (
     DecodeError,
     audio_dir,
 )
-from gustaw_audio_service.main.ffmpeg_decoder import LIMIT_EXTRA_SAMPLES, FfmpegDecoder, ffmpeg_arguments, wav_pcm16_samples
+from gustav_audio_service.main.ffmpeg_decoder import LIMIT_EXTRA_SAMPLES, FfmpegDecoder, ffmpeg_arguments, wav_pcm16_samples
 
 
 def _wav(samples: numpy.typing.NDArray[numpy.int16], rate: int = 16000, channels: int = 1, width: int = 2) -> bytes:

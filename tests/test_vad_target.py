@@ -10,14 +10,14 @@ from pathlib import Path
 import numpy
 import pytest
 
-from gustaw_audio_service.config import load_config
-from gustaw_audio_service.download import is_present, models_dir
-from gustaw_audio_service.main.chunks import CutKind
-from gustaw_audio_service.main.decoder import DecodedAudio
-from gustaw_audio_service.main.openvino_vad import OpenVinoVad, vad_model_path
-from gustaw_audio_service.main.splitter import VadSplitter, seconds_to_samples
-from gustaw_audio_service.main.vad import SPEECH_THRESHOLD, frame_count
-from gustaw_audio_service.shared import SAMPLE_RATE
+from gustav_audio_service.config import load_config
+from gustav_audio_service.download import is_present, models_dir
+from gustav_audio_service.main.chunks import CutKind
+from gustav_audio_service.main.decoder import DecodedAudio
+from gustav_audio_service.main.openvino_vad import OpenVinoVad, vad_model_path
+from gustav_audio_service.main.splitter import VadSplitter, seconds_to_samples
+from gustav_audio_service.main.vad import SPEECH_THRESHOLD, frame_count
+from gustav_audio_service.shared import SAMPLE_RATE
 
 pytestmark = [pytest.mark.target, pytest.mark.target_vad_model]
 

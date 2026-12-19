@@ -15,9 +15,9 @@ from pathlib import Path
 
 import numpy
 
-from gustaw_audio_service.main.chunks import Chunk, CutKind
-from gustaw_audio_service.main.clock import Clock
-from gustaw_audio_service.main.decoder import (
+from gustav_audio_service.main.chunks import Chunk, CutKind
+from gustav_audio_service.main.clock import Clock
+from gustav_audio_service.main.decoder import (
     AUDIO_SUFFIX,
     SAMPLE_DTYPE,
     AudioLimitError,
@@ -25,8 +25,8 @@ from gustaw_audio_service.main.decoder import (
     DecodeError,
     Decoder,
 )
-from gustaw_audio_service.main.splitter import Split, Splitter
-from gustaw_audio_service.main.vad import VoiceActivityDetector
+from gustav_audio_service.main.splitter import Split, Splitter
+from gustav_audio_service.main.vad import VoiceActivityDetector
 
 CHUNK_SAMPLES: int = 160
 # The first byte of an upload that the fake decoder cannot read.

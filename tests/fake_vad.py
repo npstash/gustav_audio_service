@@ -9,8 +9,8 @@ from collections.abc import Sequence
 
 import numpy
 
-from gustaw_audio_service.main.vad import FRAME_SAMPLES, Probabilities, VoiceActivityDetector, frame_count
-from gustaw_audio_service.shared import SAMPLE_RATE, Audio
+from gustav_audio_service.main.vad import FRAME_SAMPLES, Probabilities, VoiceActivityDetector, frame_count
+from gustav_audio_service.shared import SAMPLE_RATE, Audio
 
 
 class FakeVad(VoiceActivityDetector):

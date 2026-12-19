@@ -1,21 +1,21 @@
 name: Release image
 
-# A tag gustaw_audio_service-vX.Y.Z builds the image ghcr.io/npstash/gustaw_audio_service:X.Y.Z from the files of the
+# A tag gustav_audio_service-vX.Y.Z builds the image ghcr.io/npstash/gustav_audio_service:X.Y.Z from the files of the
 # tag, pushes it with the tags X.Y.Z and latest, and publishes a GitHub release with the deploy bundle
-# gustaw_audio_service-deploy-X.Y.Z.tar.gz and SHA256SUMS. The tests run first. The tag version must equal the
+# gustav_audio_service-deploy-X.Y.Z.tar.gz and SHA256SUMS. The tests run first. The tag version must equal the
 # version in pyproject.toml.
 
 on:
   push:
-    tags: ['gustaw_audio_service-v*']
+    tags: ['gustav_audio_service-v*']
 
 permissions:
   contents: write
   packages: write
 
 env:
-  SERVICE: gustaw_audio_service
-  IMAGE: ghcr.io/npstash/gustaw_audio_service
+  SERVICE: gustav_audio_service
+  IMAGE: ghcr.io/npstash/gustav_audio_service
 
 jobs:
   test:
@@ -49,7 +49,7 @@ jobs:
           ACTOR: ${{ github.actor }}
         run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
       # The base image floats: pull its tag, then build from the digest of the pulled image.
-      # The label gustaw.base.image of the image thus records the digest.
+      # The label gustav.base.image of the image thus records the digest.
       - name: Build the image
         env:
           VERSION: ${{ steps.version.outputs.version }}

@@ -1,6 +1,6 @@
 # Docker Compose of the audio service. Portable: this file holds no host value.
-# prepare.sh copies this file into the deploy folder ${HOME}/containers/gustaw_audio_service/ and writes .env beside it.
-# The release gustaw_audio_service-vX.Y.Z replaces <version> with its version. The process runs as HOST_UID:HOST_GID
+# prepare.sh copies this file into the deploy folder ${HOME}/containers/gustav_audio_service/ and writes .env beside it.
+# The release gustav_audio_service-vX.Y.Z replaces <version> with its version. The process runs as HOST_UID:HOST_GID
 # of .env: the service user of the host (SERVICE_USER of config/service.env beside the override file), else the user
 # of prepare.sh.
 # The group RENDER_GID gives access to the GPU and the NPU.
@@ -8,12 +8,12 @@
 # below HOME are host folders.
 # The service listens on each address of server.host on the host network (config/config.yaml: 127.0.0.1). It needs no
 # secret and no vault.
-name: gustaw_audio_service
+name: gustav_audio_service
 
 services:
-  gustaw_audio_service:
-    image: ghcr.io/npstash/gustaw_audio_service:<version>
-    container_name: gustaw_audio_service
+  gustav_audio_service:
+    image: ghcr.io/npstash/gustav_audio_service:<version>
+    container_name: gustav_audio_service
     restart: unless-stopped
     init: true
     # The stop waits for the open requests (SHUTDOWN_TIMEOUT) and then stops each worker (WORKER_STOP_GRACE steps).
@@ -34,27 +34,27 @@ services:
       - /dev/dri:/dev/dri
       - /dev/accel/accel0:/dev/accel/accel0
     environment:
-      HOME: /home/gustaw_audio_service
+      HOME: /home/gustav_audio_service
     tmpfs:
-      - /home/gustaw_audio_service:uid=${HOST_UID},gid=${HOST_GID},mode=0700
+      - /home/gustav_audio_service:uid=${HOST_UID},gid=${HOST_GID},mode=0700
       # The cache folders of the libraries below HOME, e.g. the cache of the NPU driver. They are lost at a restart.
       # The cache folder of the service below it is a host folder.
-      - /home/gustaw_audio_service/.cache:uid=${HOST_UID},gid=${HOST_GID},mode=0700
+      - /home/gustav_audio_service/.cache:uid=${HOST_UID},gid=${HOST_GID},mode=0700
       - /tmp:uid=${HOST_UID},gid=${HOST_GID},mode=0700
       # The decoded audio of each request.
       - /tmp/audio:uid=${HOST_UID},gid=${HOST_GID},mode=0700
     volumes:
       # The configuration: the optional config.yaml. Without it, the service uses config/config.yaml of the image.
       - type: bind
-        source: ${HOST_CONFIG_HOME:?run prepare.sh}/gustaw_audio_service
-        target: /home/gustaw_audio_service/.config/gustaw_audio_service
+        source: ${HOST_CONFIG_HOME:?run prepare.sh}/gustav_audio_service
+        target: /home/gustav_audio_service/.config/gustav_audio_service
         read_only: true
         bind:
           create_host_path: false
       # The cache: the models, the files of the Hugging Face client and the compile caches of OpenVINO.
       # The service downloads the models again if the folder is empty.
       - type: bind
-        source: ${HOST_CACHE_HOME:?run prepare.sh}/gustaw_audio_service
-        target: /home/gustaw_audio_service/.cache/gustaw_audio_service
+        source: ${HOST_CACHE_HOME:?run prepare.sh}/gustav_audio_service
+        target: /home/gustav_audio_service/.cache/gustav_audio_service
         bind:
           create_host_path: false

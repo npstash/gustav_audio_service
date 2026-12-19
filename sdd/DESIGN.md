@@ -2,7 +2,7 @@
 
 This project uses the service variant of the SDD process. Section 6 defines the required behaviour of the service.
 
-Not implemented: the speakers (section 6.1.5; [#1](https://github.com/npstash/gustaw_audio_service/issues/1), [#2](https://github.com/npstash/gustaw_audio_service/issues/2), [#3](https://github.com/npstash/gustaw_audio_service/issues/3)). The open work is in the [GitHub issues](https://github.com/npstash/gustaw_audio_service/issues). [ADR-20261115-service_split](https://github.com/npstash/gustaw_voice_code/blob/main/sdd/adr/ADR-20261115-service_split.md) of gustaw_voice_code describes the use of this service by gustaw_voice_code.
+Not implemented: the speakers (section 6.1.5; [#1](https://github.com/npstash/gustav_audio_service/issues/1), [#2](https://github.com/npstash/gustav_audio_service/issues/2), [#3](https://github.com/npstash/gustav_audio_service/issues/3)). The open work is in the [GitHub issues](https://github.com/npstash/gustav_audio_service/issues). [ADR-20261115-service_split](https://github.com/npstash/gustav_voice_code/blob/main/sdd/adr/ADR-20261115-service_split.md) of gustav_voice_code describes the use of this service by gustav_voice_code.
 
 ## 1. Overview
 
@@ -26,7 +26,7 @@ System boundary: the audio service. Persona DB is a separate project.
 
 ```mermaid
 flowchart TD
-    C1[Voice client of gustaw_voice_code<br/><i>client</i>] -->|audio in, transcript out; HTTP| S[Audio service<br/><i>this system</i>]
+    C1[Voice client of gustav_voice_code<br/><i>client</i>] -->|audio in, transcript out; HTTP| S[Audio service<br/><i>this system</i>]
     C2[RAG client<br/><i>client, future</i>] -->|recordings in, transcripts out; HTTP| S
     S -->|fingerprint in, identity out; HTTP| P[Persona DB<br/><i>external system</i>]
     S -->|model download, HTTPS| H[Hugging Face<br/><i>external system</i>]
@@ -178,7 +178,7 @@ The body is `multipart/form-data`. Other content types give `400` `invalid_value
 - The service changes `language` to lowercase. Each worker of the configuration must know the language (section 6.1.2). The engine provider of the worker gives its languages (section 6.2.2).
 - A text field is at most MAX_FIELD (64 KiB). A longer field gives `400` `invalid_value`.
 - The body is at most MAX_UPLOAD (300 MB) and FORM_OVERHEAD (1 MiB). One MB of MAX_UPLOAD is 1 048 576 bytes.
-- The service accepts each value of `speakers`. The result has no speaker fields: the speakers are not implemented ([#1](https://github.com/npstash/gustaw_audio_service/issues/1)).
+- The service accepts each value of `speakers`. The result has no speaker fields: the speakers are not implemented ([#1](https://github.com/npstash/gustav_audio_service/issues/1)).
 
 A function that the worker of the request does not support is not an error. The result says that it was not possible. A `prompt` for a worker with no `prompt` capability has no effect. If the worker of the request, or the primary of a combined configuration, has no `prompt` capability, the result gets a warning with the code `prompt_ignored`. A guard without the capability gives no warning: the text comes from the primary.
 
@@ -269,7 +269,7 @@ The model of a worker has `traits` and `max_chunk_s` (section 8.2). The code rea
 
 `GET /v1/models` returns the OpenAI list form: `object` is `list`. `data` has the entries of the configurations in the order of the file, then the entries of the aliases in the order of the file.
 
-- Each entry has the OpenAI fields `id`, `object` (`model`), `created` (the start time of the service) and `owned_by` (`gustaw_audio_service`).
+- Each entry has the OpenAI fields `id`, `object` (`model`), `created` (the start time of the service) and `owned_by` (`gustav_audio_service`).
 - The other fields of an entry are extensions.
 - The entry of a worker configuration has the properties above. `traits` and `capabilities` are lists.
 - The entry of a combined configuration has the fields `primary` and `guard` (the IDs of its two worker configurations) and `max_chunk_s` (section 6.1.2).
@@ -279,8 +279,8 @@ Default engines:
 
 | Engine | Engine provider | Backends | Chunk limit |
 | --- | --- | --- | --- |
-| `whisper` | `gustaw_audio_service.worker.whisper:WhisperProvider` | GPU | none |
-| `parakeet` | `gustaw_audio_service.worker.parakeet:ParakeetProvider` | GPU, NPU | PARAKEET_WINDOW (30 s) |
+| `whisper` | `gustav_audio_service.worker.whisper:WhisperProvider` | GPU | none |
+| `parakeet` | `gustav_audio_service.worker.parakeet:ParakeetProvider` | GPU, NPU | PARAKEET_WINDOW (30 s) |
 
 Default set of worker configurations:
 
@@ -430,7 +430,7 @@ Result of the rules: a voice command waits for at most one chunk of a normal req
 - `identify`: one fingerprint for the whole audio. The result has one speaker. It needs no word times.
 - `diarize`: the provider finds who spoke when. The service uses the word times of the engine to give each speaker their text. Without word times, the status is `not_possible`.
 
-**Persona DB.** For each fingerprint the service calls Persona DB ([DESIGN of Persona DB](https://github.com/npstash/gustaw_persona_db/blob/main/sdd/DESIGN.md), section 6.1.1):
+**Persona DB.** For each fingerprint the service calls Persona DB ([DESIGN of Persona DB](https://github.com/npstash/gustav_persona_db/blob/main/sdd/DESIGN.md), section 6.1.1):
 
 1. `POST /identify` with the fingerprint and the model ID.
 2. A match: the result gets the identity, the metadata and the score. The service adds the audio of the speaker as a new sample of the identity.
@@ -443,8 +443,8 @@ If Persona DB is not reachable, the service returns the transcript. The speakers
 
 | Operation | Description |
 | --- | --- |
-| `python -m gustaw_audio_service [--config FILE] download` | Downloads each model of the configuration that is not in the models folder (section 9.1). |
-| `python -m gustaw_audio_service [--config FILE] serve` | Downloads the models, then starts the service. The image runs `serve`. SIGTERM and SIGINT stop it. |
+| `python -m gustav_audio_service [--config FILE] download` | Downloads each model of the configuration that is not in the models folder (section 9.1). |
+| `python -m gustav_audio_service [--config FILE] serve` | Downloads the models, then starts the service. The image runs `serve`. SIGTERM and SIGINT stop it. |
 | `run.sh download [--config FILE]` | In the venv of the project: `download`. It gives its options to the command before the sub-command. |
 | `run.sh test [pytest args]` | Installs the test dependencies in a venv and runs the tests. The tests with the mark `target` do not run. On the target host, `-m target` selects them. |
 | `prepare.sh [--dry-run] [--override FILE]` | Host, in the deploy bundle: makes the host folders, copies `compose.yaml` into the deploy folder and writes `.env` beside it (section 9.1). |
@@ -863,7 +863,7 @@ sequenceDiagram
 The service uses the first file of this list. The selected file replaces the default file: the service does not merge the files.
 
 1. The file of the option `--config`.
-2. `gustaw_audio_service/config.yaml` in the configuration folder of the user, if it exists. The configuration folder is `XDG_CONFIG_HOME`, else `HOME/.config`. The service ignores a value that is not an absolute path.
+2. `gustav_audio_service/config.yaml` in the configuration folder of the user, if it exists. The configuration folder is `XDG_CONFIG_HOME`, else `HOME/.config`. The service ignores a value that is not an absolute path.
 3. `config/config.yaml` of the project.
 
 A key that is not known, a missing key or a value of the wrong type stops the service. These also stop the service:
@@ -907,8 +907,8 @@ A key that is not known, a missing key or a value of the wrong type stops the se
 
 ### 9.1 Container
 
-- One Docker container `gustaw_audio_service` on the target host, with the host network. The service listens on each address of SERVICE_HOST (`127.0.0.1`), port SERVICE_PORT (38445). For a client in a container with its own network, the configuration of the host adds the gateway of the default Docker bridge. Then each container of the host that reaches this gateway can use the service.
-- The base image is `ubuntu:26.04`, by tag. The release workflow pulls the tag and builds from its digest; the label `gustaw.base.image` holds the tag with the digest. Each build upgrades the apt packages from the live Ubuntu archive. Python 3.14, ffmpeg and the Level Zero runtime of the GPU come from the distribution.
+- One Docker container `gustav_audio_service` on the target host, with the host network. The service listens on each address of SERVICE_HOST (`127.0.0.1`), port SERVICE_PORT (38445). For a client in a container with its own network, the configuration of the host adds the gateway of the default Docker bridge. Then each container of the host that reaches this gateway can use the service.
+- The base image is `ubuntu:26.04`, by tag. The release workflow pulls the tag and builds from its digest; the label `gustav.base.image` holds the tag with the digest. Each build upgrades the apt packages from the live Ubuntu archive. Python 3.14, ffmpeg and the Level Zero runtime of the GPU come from the distribution.
 - The OpenCL runtime of the GPU is `intel-opencl-icd` of the release `26.05.37020.3-ulls-residency-fix-1` of `npstash/compute-runtime-ulls-residency-fix`. The build checks its SHA-256 and holds the package.
   - It is the package of the distribution with one patch. The patch prevents a GPU hang after i915 releases idle GPU buffers.
   - i915 releases idle buffers during memory reclaim, only when the host has free swap. Reclaim also runs when the page cache fills the RAM.
@@ -919,12 +919,12 @@ A key that is not known, a missing key or a value of the wrong type stops the se
   - The workers use OpenCL on the GPU. They do not load the Level Zero runtime of the GPU (`libze-intel-gpu1`).
 - The Level Zero loader is `libze1` of the distribution.
 - The image holds the user-space NPU driver from a pinned release of `intel/linux-npu-driver`. The build checks the SHA-256 of the archive.
-- The code is in `/opt/gustaw_audio_service` of the image. The Python packages are in a venv in `/opt/venv`, with the pins of `requirements.txt`.
+- The code is in `/opt/gustav_audio_service` of the image. The Python packages are in a venv in `/opt/venv`, with the pins of `requirements.txt`.
 - Devices: `/dev/dri` (GPU) and `/dev/accel/accel0` (NPU).
 - The container has a memory limit of 20 GiB and no swap (section 9.2). The kernel does not move the memory of the service to swap.
 - The process runs as `HOST_UID:HOST_GID` of `.env`. `prepare.sh` writes these values: the service user of the host, if the host sets one, else the user that runs `prepare.sh`. The process also gets the group `render` of the host (`RENDER_GID`). It never runs as root.
 - The rootfs is read-only. The container has `no-new-privileges`. Python writes no bytecode.
-- `HOME` is a `tmpfs` at `/home/gustaw_audio_service`. `/tmp` is a `tmpfs`. The temporary audio files are in a `tmpfs` at `/tmp/audio`.
+- `HOME` is a `tmpfs` at `/home/gustav_audio_service`. `/tmp` is a `tmpfs`. The temporary audio files are in a `tmpfs` at `/tmp/audio`.
 - `HOME/.cache` is a `tmpfs` too, with the process user as owner. It holds the caches of the libraries that use only `HOME`, e.g. `ze_intel_npu_cache` of the NPU driver. A restart of the container loses them.
 - The cache folder is the parent folder of the models folder. It holds two compile caches.
 - The OpenVINO model cache: a worker with RUNTIME_LAYER_CACHING (true) sets the OpenVINO property `CACHE_DIR` to `openvino_cache/` of the cache folder. A worker with the value `false` gives no `CACHE_DIR` and makes no `openvino_cache/` (section 6.2.2).
@@ -933,25 +933,25 @@ A key that is not known, a missing key or a value of the wrong type stops the se
 - The compile cache of a Whisper model on the GPU is about the size of its weights. Thus the cache folder needs about two times the size of the models.
 - The main process writes one log line for each request to the standard output: the method, the path, the status (or `cancelled`) and the time. The line has no audio and no transcript text. The level is INFO.
 - The image holds only the files of the repository at the release tag. A restart of the container does not update the code. A new release and `deploy.sh` of the deployment project do.
-- `compose.yaml` of this project defines the container, with the restart policy `unless-stopped`. It names the image `ghcr.io/npstash/gustaw_audio_service:<version>`. The deployment project of the host can add a `compose.override.yaml`.
+- `compose.yaml` of this project defines the container, with the restart policy `unless-stopped`. It names the image `ghcr.io/npstash/gustav_audio_service:<version>`. The deployment project of the host can add a `compose.override.yaml`.
 - The service downloads its models at the start, if they are not in the models folder. `run.sh download` does the same download. A failed download stops the service with an exit code that is not zero.
 
 **Host folders.** The process user owns them. `prepare.sh` makes them. It changes no folder that exists.
 
 | Host folder | Container folder | Content |
 | --- | --- | --- |
-| `${HOST_CONFIG_HOME}/gustaw_audio_service` (read-only) | `/home/gustaw_audio_service/.config/gustaw_audio_service` | The configuration folder: the optional `config.yaml` (section 8.2) |
-| `${HOST_CACHE_HOME}/gustaw_audio_service` | `/home/gustaw_audio_service/.cache/gustaw_audio_service` | The cache folder: the models folder, the files of the Hugging Face client and the compile caches of OpenVINO |
+| `${HOST_CONFIG_HOME}/gustav_audio_service` (read-only) | `/home/gustav_audio_service/.config/gustav_audio_service` | The configuration folder: the optional `config.yaml` (section 8.2) |
+| `${HOST_CACHE_HOME}/gustav_audio_service` | `/home/gustav_audio_service/.cache/gustav_audio_service` | The cache folder: the models folder, the files of the Hugging Face client and the compile caches of OpenVINO |
 
 The cache folder holds no data for a backup. The service downloads the models again into an empty cache folder.
 
-**Temporary audio folder.** The environment variable `GUSTAW_AUDIO_SERVICE_AUDIO_DIR` sets the folder of the temporary audio files.
+**Temporary audio folder.** The environment variable `GUSTAV_AUDIO_SERVICE_AUDIO_DIR` sets the folder of the temporary audio files.
 
 - In the image, it is `/tmp/audio`, a `tmpfs`.
 - On a development host, the default is `.local_assets/audio/` of the project.
 - The decoder makes the folder if it does not exist.
 
-**Models folder.** The environment variable `GUSTAW_AUDIO_SERVICE_MODELS_DIR` sets the models folder.
+**Models folder.** The environment variable `GUSTAV_AUDIO_SERVICE_MODELS_DIR` sets the models folder.
 
 - In the image, it is `models/` of the cache folder. `HF_HOME` is `huggingface/` of the cache folder.
 - On a development host, the default is `.local_assets/models/` of the project.
@@ -963,16 +963,16 @@ The cache folder holds no data for a backup. The service downloads the models ag
 1. It reads `SERVICE_USER` of `config/service.env` beside the `--override` file. With a service user, the process user and the host folders are the ones of the service user. `sudo -u` makes its folders.
 2. It finds the GID of the group `render`.
 3. It makes the configuration folder and the cache folder.
-4. It copies `compose.yaml` of the bundle and the `--override` file into the deploy folder `${HOST_HOME}/containers/gustaw_audio_service/`. `HOST_HOME` is the home of the user that deploys. It writes `.env` with `HOST_UID`, `HOST_GID`, `HOST_CONFIG_HOME`, `HOST_CACHE_HOME` and `RENDER_GID`.
+4. It copies `compose.yaml` of the bundle and the `--override` file into the deploy folder `${HOST_HOME}/containers/gustav_audio_service/`. `HOST_HOME` is the home of the user that deploys. It writes `.env` with `HOST_UID`, `HOST_GID`, `HOST_CONFIG_HOME`, `HOST_CACHE_HOME` and `RENDER_GID`.
 5. It writes the grants files of the bundle and the `.override.yaml` grants files beside the `--override` file into the deploy folder, with the values of `.env`. It removes a grants file of the deploy folder that has no source.
 
-**Release.** The tag `gustaw_audio_service-vX.Y.Z` runs the image release workflow.
+**Release.** The tag `gustav_audio_service-vX.Y.Z` runs the image release workflow.
 
 1. It runs `run.sh test`.
 2. It checks that the tag version is the version of `pyproject.toml`.
 3. It pulls the tag of the base image and builds the image from its digest, with the files of the tag.
-4. It pushes the image `ghcr.io/npstash/gustaw_audio_service:X.Y.Z` and `:latest`. The package is public.
-5. It publishes a release with the deploy bundle `gustaw_audio_service-deploy-X.Y.Z.tar.gz` and `SHA256SUMS`.
+4. It pushes the image `ghcr.io/npstash/gustav_audio_service:X.Y.Z` and `:latest`. The package is public.
+5. It publishes a release with the deploy bundle `gustav_audio_service-deploy-X.Y.Z.tar.gz` and `SHA256SUMS`.
 
 - The bundle holds `compose.yaml` with the image of its version, and `prepare.sh`. The project has no grants file.
 - `deploy.sh` of the deployment project of the host downloads the bundle, checks `SHA256SUMS` and runs `prepare.sh`. Then it runs `docker compose up -d`.
@@ -1021,27 +1021,27 @@ The decisions are in [ADL.md](ADL.md). The ADRs are in [adr/](adr/).
 
 ## 11. Open issues
 
-- **MISSING:** the real speaker provider, and how the scheduler plans its work on the GPU or the NPU ([#3](https://github.com/npstash/gustaw_audio_service/issues/3)).
-- Not measured: the hysteresis of the voice activity detector with noise ([#4](https://github.com/npstash/gustaw_audio_service/issues/4)).
+- **MISSING:** the real speaker provider, and how the scheduler plans its work on the GPU or the NPU ([#3](https://github.com/npstash/gustav_audio_service/issues/3)).
+- Not measured: the hysteresis of the voice activity detector with noise ([#4](https://github.com/npstash/gustav_audio_service/issues/4)).
 - The decoder holds the upload and, on the WAV fast path, its samples in memory during the decode.
-- A cancelled `split` does not stop the voice activity detector. Its thread runs to the end of the audio ([#5](https://github.com/npstash/gustaw_audio_service/issues/5)).
+- A cancelled `split` does not stop the voice activity detector. Its thread runs to the end of the audio ([#5](https://github.com/npstash/gustav_audio_service/issues/5)).
 - Whisper large-v3 returned Croatian and wrong text for one 5.6 s Polish clip. Whisper turbo was correct.
-- Not measured: the error rate of Parakeet for Polish on a large set ([#8](https://github.com/npstash/gustaw_audio_service/issues/8)).
-- Not measured: Whisper and Parakeet with noise or silence ([#9](https://github.com/npstash/gustaw_audio_service/issues/9)).
-- Not measured: the merge after a cut with an overlap ([#10](https://github.com/npstash/gustaw_audio_service/issues/10)).
-- Not measured: the power use of the NPU against the GPU ([#11](https://github.com/npstash/gustaw_audio_service/issues/11)).
-- Not measured: the accuracy of the fp32 Parakeet model on the NPU against the GPU on a large set. Two clips gave the same text and the same word times ([#12](https://github.com/npstash/gustaw_audio_service/issues/12)).
-- Not verified: `WhisperPipeline` with `word_timestamps` and `CACHE_DIR` in one construction on the target host. The test with the mark `target` checks it ([#13](https://github.com/npstash/gustaw_audio_service/issues/13)).
-- Not verified: the `tmpfs` at `HOME/.cache` with the bind mount of the cache folder below it ([#14](https://github.com/npstash/gustaw_audio_service/issues/14)).
-- A load has no time limit. A worker that does not end its load stops the start of the service ([#7](https://github.com/npstash/gustaw_audio_service/issues/7)).
-- Not verified: the key `lang_to_id` in `generation_config.json` of the OpenVINO Whisper models of the configuration. Without it, the service uses the fixed list of Whisper large-v3 ([#15](https://github.com/npstash/gustaw_audio_service/issues/15)).
+- Not measured: the error rate of Parakeet for Polish on a large set ([#8](https://github.com/npstash/gustav_audio_service/issues/8)).
+- Not measured: Whisper and Parakeet with noise or silence ([#9](https://github.com/npstash/gustav_audio_service/issues/9)).
+- Not measured: the merge after a cut with an overlap ([#10](https://github.com/npstash/gustav_audio_service/issues/10)).
+- Not measured: the power use of the NPU against the GPU ([#11](https://github.com/npstash/gustav_audio_service/issues/11)).
+- Not measured: the accuracy of the fp32 Parakeet model on the NPU against the GPU on a large set. Two clips gave the same text and the same word times ([#12](https://github.com/npstash/gustav_audio_service/issues/12)).
+- Not verified: `WhisperPipeline` with `word_timestamps` and `CACHE_DIR` in one construction on the target host. The test with the mark `target` checks it ([#13](https://github.com/npstash/gustav_audio_service/issues/13)).
+- Not verified: the `tmpfs` at `HOME/.cache` with the bind mount of the cache folder below it ([#14](https://github.com/npstash/gustav_audio_service/issues/14)).
+- A load has no time limit. A worker that does not end its load stops the start of the service ([#7](https://github.com/npstash/gustav_audio_service/issues/7)).
+- Not verified: the key `lang_to_id` in `generation_config.json` of the OpenVINO Whisper models of the configuration. Without it, the service uses the fixed list of Whisper large-v3 ([#15](https://github.com/npstash/gustav_audio_service/issues/15)).
 - The api holds each upload in memory until the decode. MAX_REQUEST_MEMORY counts only the uploads of the request list. Not counted: the uploads that the api reads, before the request list accepts them, each up to MAX_UPLOAD.
-- Not measured: the memory of the container with MAX_REQUEST_MEMORY full ([#23](https://github.com/npstash/gustaw_audio_service/issues/23)).
-- A cancellation of the event loop during a split does not close the decoded audio of that request ([#6](https://github.com/npstash/gustaw_audio_service/issues/6)).
-- The patched OpenCL runtime of the GPU (section 9.1) gets no updates of the distribution ([#18](https://github.com/npstash/gustaw_audio_service/issues/18)).
+- Not measured: the memory of the container with MAX_REQUEST_MEMORY full ([#23](https://github.com/npstash/gustav_audio_service/issues/23)).
+- A cancellation of the event loop during a split does not close the decoded audio of that request ([#6](https://github.com/npstash/gustav_audio_service/issues/6)).
+- The patched OpenCL runtime of the GPU (section 9.1) gets no updates of the distribution ([#18](https://github.com/npstash/gustav_audio_service/issues/18)).
 - The Level Zero runtime of the GPU in the image has no patch. The workers do not load it.
-- Not tested: the patched OpenCL runtime with more than one GPU context in one process ([#24](https://github.com/npstash/gustaw_audio_service/issues/24)).
-- OpenVINO 2026.4.1 on the GPU of the target host gives wrong outputs for the Parakeet encoder from the OpenVINO model cache ([#16](https://github.com/npstash/gustaw_audio_service/issues/16)).
+- Not tested: the patched OpenCL runtime with more than one GPU context in one process ([#24](https://github.com/npstash/gustav_audio_service/issues/24)).
+- OpenVINO 2026.4.1 on the GPU of the target host gives wrong outputs for the Parakeet encoder from the OpenVINO model cache ([#16](https://github.com/npstash/gustav_audio_service/issues/16)).
   - The fault occurs in a new process that imports the blob from `CACHE_DIR`. The process that compiles and writes the blob is correct.
   - The maximum difference of the outputs is 0.27, and the text is empty. OpenVINO raises no error.
   - `CACHE_MODE` `OPTIMIZE_SIZE` has the same fault.

@@ -15,10 +15,10 @@ import pytest
 from fake_pipeline import FakeDecoder, FakeSplitter, upload
 from fake_vad import FakeVad
 from fake_worker_pool import CAPABILITIES, FakeWorkerPool
-from gustaw_audio_service.config import Config, EngineConfig, ModelSource, ServerConfig, load_config
-from gustaw_audio_service.main.merger import OverlapMerger
-from gustaw_audio_service.main.server import EXIT_FAILURE, EXIT_OK, Components, serve
-from gustaw_audio_service.shared import WorkerLoadError
+from gustav_audio_service.config import Config, EngineConfig, ModelSource, ServerConfig, load_config
+from gustav_audio_service.main.merger import OverlapMerger
+from gustav_audio_service.main.server import EXIT_FAILURE, EXIT_OK, Components, serve
+from gustav_audio_service.shared import WorkerLoadError
 
 TEST_TIMEOUT_S: float = 10.0
 A_GPU: str = "a-gpu"

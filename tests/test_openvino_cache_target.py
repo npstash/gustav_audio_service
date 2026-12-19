@@ -15,11 +15,11 @@ from pathlib import Path
 import numpy
 import pytest
 
-from gustaw_audio_service.config import Config, load_config
-from gustaw_audio_service.download import is_present, model_dir, models_dir
-from gustaw_audio_service.shared import SAMPLE_RATE, Audio
-from gustaw_audio_service.worker.process import NEO_CACHE_ENV, prepare_caches
-from gustaw_audio_service.worker.engine import EngineProvider
+from gustav_audio_service.config import Config, load_config
+from gustav_audio_service.download import is_present, model_dir, models_dir
+from gustav_audio_service.shared import SAMPLE_RATE, Audio
+from gustav_audio_service.worker.process import NEO_CACHE_ENV, prepare_caches
+from gustav_audio_service.worker.engine import EngineProvider
 
 # A Polish sample of FLEURS, CC BY 4.0.
 POLISH_SAMPLE: Path = Path(__file__).parent / "data" / "fleurs_pl_1.wav"
