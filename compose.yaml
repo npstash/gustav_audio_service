@@ -6,8 +6,8 @@
 # The group RENDER_GID gives access to the GPU and the NPU.
 # The rootfs is read-only. HOME, HOME/.cache, /tmp and the temporary audio are tmpfs; the folders of the service
 # below HOME are host folders.
-# The service listens on each address of server.host on the host network (config/config.yaml: 127.0.0.1). It needs no
-# secret and no vault.
+# The container is in the Docker network gustav and publishes no port. The service listens on each address of
+# server.host (config/config.yaml: 0.0.0.0, each address of the container). It needs no secret and no vault.
 name: gustav_audio_service
 
 services:
@@ -18,7 +18,6 @@ services:
     init: true
     # The stop waits for the open requests (SHUTDOWN_TIMEOUT) and then stops each worker (WORKER_STOP_GRACE steps).
     stop_grace_period: 30s
-    network_mode: host
     user: "${HOST_UID:?run prepare.sh}:${HOST_GID:?run prepare.sh}"
     group_add:
       - "${RENDER_GID:?run prepare.sh}"
@@ -58,3 +57,12 @@ services:
         target: /home/gustav_audio_service/.cache/gustav_audio_service
         bind:
           create_host_path: false
+    networks:
+      - gustav
+
+# The network of the gustav services. The first project that starts makes it. The other projects use it; Compose
+# warns that they did not make it. `docker compose down` removes it only in that first project and only when no
+# container uses it.
+networks:
+  gustav:
+    name: gustav

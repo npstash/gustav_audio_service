@@ -86,7 +86,7 @@ def _section(data: Data, *keys: str) -> Data:
 
 def test_default_config_has_the_design_defaults() -> None:
     config = load_config()
-    assert config.server.hosts == ("127.0.0.1",)
+    assert config.server.hosts == ("0.0.0.0",)
     assert config.server.port == 38445
     assert config.workers.chunk_timeout_s == 300
     assert config.workers.runtime_layer_caching is True
@@ -106,7 +106,7 @@ def test_default_config_has_the_design_defaults() -> None:
     assert config.combine.guard_gap_s == 1
     assert config.jobs.result_ttl_s == 3600
     assert (config.speakers.provider, config.speakers.min_sample_s) == ("none", 3)
-    assert config.persona_db.url == "http://127.0.0.1:38446"
+    assert config.persona_db.url == "http://gustav_persona_db:38446"
 
 
 def test_default_config_has_the_design_configurations() -> None:
