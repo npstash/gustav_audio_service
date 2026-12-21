@@ -1,5 +1,12 @@
 # Releases
 
+## 0.0.5 — 2026-12-21 — 4adb38bcb6ea
+
+### Functional changes
+- The container is in the Docker network `gustav` in place of the host network. It publishes no port.
+- The service listens on each address of the container by default (`server.host`: `0.0.0.0`).
+- The default address of Persona DB is `http://gustav_persona_db:38446`.
+
 ## 0.0.4 — 2026-12-19 — dd1cdb5a5655
 
 ### Functional changes

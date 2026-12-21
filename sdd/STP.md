@@ -289,15 +289,15 @@ Verifies: the deployment (DESIGN, section 9.1), the start of `serve` (section 6.
 Preconditions:
 
 - The deployment project of the target host has the folder `gustav_audio_service`, with `IMAGE_VERSION` of a release in `config/service.env`. The service user exists.
-- The target host has a GPU and an NPU of Intel, the group `render`, Docker and `curl`.
+- The target host has a GPU and an NPU of Intel, the group `render` and Docker. The steps send each request with `curl` in the container: `docker exec gustav_audio_service curl http://127.0.0.1:38445/...`.
 - The test folder holds `jfk.flac`, the 11 s sample of the Whisper repository (`tests/jfk.flac` of `openai/whisper`).
 
 Steps:
 
 1. Run `deploy.sh` of the folder `gustav_audio_service` of the deployment project.
    Expected: the deploy bundle of the release passes the check of `SHA256SUMS`, Docker pulls the image, and the container `gustav_audio_service` starts.
-2. Wait until `127.0.0.1:38445` accepts connections. Read `docker logs gustav_audio_service`.
-   Expected: each model is `present` or downloaded, then the line `listening on 127.0.0.1:38445`. No error.
+2. Wait until `127.0.0.1:38445` in the container accepts connections. Read `docker logs gustav_audio_service`.
+   Expected: each model is `present` or downloaded, then the line `listening on 0.0.0.0:38445`. No error.
 3. With the ffmpeg of the image, make `jfk16.wav` (16 kHz, mono, 16-bit) and `long.mp3` (the sample five times, each with 1.5 s of silence).
    Expected: both files exist.
 4. `GET /v1/models`.

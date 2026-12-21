@@ -16,7 +16,7 @@ The audio service changes speech to text for several clients. A client sends aud
   - Target host: one Intel GPU and one Intel NPU. No engine runs on the CPU.
   - The GPU runs one chunk at a time. The NPU runs one chunk at a time.
   - Whisper runs only on the GPU. Parakeet runs on the GPU and on the NPU. Each engine provider declares its backends (section 6.2.2).
-  - The service has no TLS and no authentication. It listens only on addresses that only the target host and its containers can reach.
+  - The service has no TLS and no authentication. Only the containers in the Docker network `gustav` can reach it.
   - The service needs no mounted media folder. A client uploads its audio.
   - The real speaker provider is out of scope. This design defines its interface.
 
@@ -144,7 +144,7 @@ flowchart TD
 
 #### 6.1.1 HTTP API
 
-HTTP on each address of SERVICE_HOST (`127.0.0.1`), port SERVICE_PORT (38445). No authentication. The API follows the OpenAI transcription API. Some fields are extensions: they are not fields of the OpenAI API. The column "OpenAI field" of each table shows them. A client that ignores the extension fields works.
+HTTP on each address of SERVICE_HOST (`0.0.0.0`), port SERVICE_PORT (38445). No authentication. The API follows the OpenAI transcription API. Some fields are extensions: they are not fields of the OpenAI API. The column "OpenAI field" of each table shows them. A client that ignores the extension fields works.
 
 | Operation | Description |
 | --- | --- |
@@ -456,7 +456,7 @@ If Persona DB is not reachable, the service returns the transcript. The speakers
 `serve` does these steps:
 
 1. It loads the voice activity detector, then starts the worker pool. A failed load stops `serve` with exit code 1 and an `error:` line. After a SIGTERM or SIGINT during the load, it stops the worker pool and ends with exit code 0.
-2. It opens the HTTP server on each address of SERVICE_HOST (`127.0.0.1`). An address or a port that it cannot use stops `serve` with exit code 1.
+2. It opens the HTTP server on each address of SERVICE_HOST (`0.0.0.0`). An address or a port that it cannot use stops `serve` with exit code 1.
 3. At SIGTERM or SIGINT, it closes each listening socket. Each new request on an open connection gets `503` `service_stopping`.
 4. It cancels each request and removes each job. A synchronous request that waits gets `503`.
 5. It waits SHUTDOWN_TIMEOUT (10 s) at most for the handlers. Then it stops the worker pool and ends with exit code 0.
@@ -907,7 +907,7 @@ A key that is not known, a missing key or a value of the wrong type stops the se
 
 ### 9.1 Container
 
-- One Docker container `gustav_audio_service` on the target host, with the host network. The service listens on each address of SERVICE_HOST (`127.0.0.1`), port SERVICE_PORT (38445). For a client in a container with its own network, the configuration of the host adds the gateway of the default Docker bridge. Then each container of the host that reaches this gateway can use the service.
+- One Docker container `gustav_audio_service` on the target host, in the Docker network `gustav`. The container publishes no port. The service listens on each address of SERVICE_HOST (`0.0.0.0`: each address of the container), port SERVICE_PORT (38445). Each container in the network `gustav` can use the service as `gustav_audio_service:38445`.
 - The base image is `ubuntu:26.04`, by tag. The release workflow pulls the tag and builds from its digest; the label `gustav.base.image` holds the tag with the digest. Each build upgrades the apt packages from the live Ubuntu archive. Python 3.14, ffmpeg and the Level Zero runtime of the GPU come from the distribution.
 - The OpenCL runtime of the GPU is `intel-opencl-icd` of the release `26.05.37020.3-ulls-residency-fix-1` of `npstash/compute-runtime-ulls-residency-fix`. The build checks its SHA-256 and holds the package.
   - It is the package of the distribution with one patch. The patch prevents a GPU hang after i915 releases idle GPU buffers.
@@ -1054,7 +1054,7 @@ The decisions are in [ADL.md](ADL.md). The ADRs are in [adr/](adr/).
 
 | Name | Default | Unit | Configuration key | Meaning |
 | --- | --- | --- | --- | --- |
-| SERVICE_HOST | `127.0.0.1` | — | `server.host` | Address, or list of addresses, that the service listens on |
+| SERVICE_HOST | `0.0.0.0` | — | `server.host` | Address, or list of addresses, that the service listens on |
 | SERVICE_PORT | 38445 | — | `server.port` | Port of the service |
 | REQUEST_LIMIT | 8 | requests | `requests.limit` | Maximum number of requests in the request list |
 | NON_PRIORITY_REQUEST_LIMIT | 4 | requests | `requests.non_priority_limit` | Maximum number of requests that are not priority requests |
@@ -1099,4 +1099,4 @@ The decisions are in [ADL.md](ADL.md). The ADRs are in [adr/](adr/).
 | JOB_RESULT_TTL | 3600 | s | `jobs.result_ttl_s` | Time that the result of a job stays |
 | SPEAKER_PROVIDER | `none` | — | `speakers.provider` | Speaker provider |
 | MIN_SAMPLE_SECONDS | 3 | s | `speakers.min_sample_s` | Minimum audio length for a submission to Persona DB |
-| PERSONA_DB_URL | `http://127.0.0.1:38446` | — | `persona_db.url` | Address of Persona DB |
+| PERSONA_DB_URL | `http://gustav_persona_db:38446` | — | `persona_db.url` | Address of Persona DB |

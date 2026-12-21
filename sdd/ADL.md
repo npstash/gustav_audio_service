@@ -172,3 +172,6 @@ The commit ID of each entry below is the last commit of voice_code at the time o
 - 20261211-02 Nestor 7fa18eb855ca The grants file of the credential daemon is maya-auth-vaultkeeper-daemon-grants.yaml; the service reads no secret and has no grants file
 - 20261214-01 Nestor 33246614fe79 The verbose result has the text of each worker of the request in the field transcriptions; a client decides what a difference means
 - 20261216-01 Nestor c3582f872b69 The service can listen on more than one address; a host adds the gateway of the default Docker bridge for clients in containers, with no authentication
+- 20261221-01 Nestor 4adb38bcb6ea The container is in the Docker network gustav and has no host network; it publishes no port; this replaces the host network of 20261115-34
+- 20261221-02 Nestor 4adb38bcb6ea The service listens on each address of the container by default, with no TLS and no authentication; this replaces 20261216-01
+- 20261221-03 Nestor 4adb38bcb6ea The default address of Persona DB is its container name gustav_persona_db
