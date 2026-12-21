@@ -60,7 +60,9 @@ services:
     networks:
       - gustav
 
-# The network of the gustav services. The first project that starts makes it. The other projects use it.
+# The network of the gustav services. The first project that starts makes it. The other projects use it; Compose
+# warns that they did not make it. `docker compose down` removes it only in that first project and only when no
+# container uses it.
 networks:
   gustav:
     name: gustav

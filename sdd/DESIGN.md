@@ -16,7 +16,7 @@ The audio service changes speech to text for several clients. A client sends aud
   - Target host: one Intel GPU and one Intel NPU. No engine runs on the CPU.
   - The GPU runs one chunk at a time. The NPU runs one chunk at a time.
   - Whisper runs only on the GPU. Parakeet runs on the GPU and on the NPU. Each engine provider declares its backends (section 6.2.2).
-  - The service has no TLS and no authentication. Only the containers in the Docker network `gustav` can reach it.
+  - The service has no TLS and no authentication. Only the target host and the containers in the Docker network `gustav` can reach it.
   - The service needs no mounted media folder. A client uploads its audio.
   - The real speaker provider is out of scope. This design defines its interface.
 
