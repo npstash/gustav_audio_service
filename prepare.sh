@@ -9,7 +9,7 @@
 # Without a service user, the process runs as the user that deploys, with the XDG folders of this user.
 # The process also gets the group render of the host: it owns the devices of the GPU and the NPU.
 # The service needs no secret and no vault. Thus .env has no folder of a vault.
-# Grants files: hostops-grants.yaml and maya-auth-vaultkeeper-daemon-grants.yaml of the project, and each
+# Grants files: hostops-grants.yaml and maya-creds-vaultkeeper-daemon-grants.yaml of the project, and each
 # .override.yaml of the folder of FILE. The script replaces each ${NAME} with its value in .env and writes them into the deploy folder, mode 644.
 # The script changes no host folder or file that exists. It replaces the files of the deploy folder.
 set -euo pipefail
@@ -20,7 +20,7 @@ APP_FOLDER="gustav_audio_service"
 RENDER_GROUP="render"
 DEVICES="/dev/dri /dev/accel/accel0"
 # The daemons of the host that read a grants file of the deploy folder.
-DAEMONS="hostops maya-auth-vaultkeeper-daemon"
+DAEMONS="hostops maya-creds-vaultkeeper-daemon"
 PROJECT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 fail() { echo "prepare: $*" >&2; exit 1; }
