@@ -1,5 +1,10 @@
 # Releases
 
+## 0.0.6 — 2026-12-22 — 9dbb333240bb
+
+### Functional changes
+- The credential daemon has the new name `maya-creds-vaultkeeper-daemon`. The bundle and `prepare.sh` use the grants files `maya-creds-vaultkeeper-daemon-grants.yaml` and `maya-creds-vaultkeeper-daemon-grants.override.yaml`. They do not use the old names.
+
 ## 0.0.5 — 2026-12-21 — 4adb38bcb6ea
 
 ### Functional changes
