@@ -11,3 +11,10 @@ requires-python = ">=3.12"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+# The coverage measurement of run.sh test. The worker processes write their own data files.
+[tool.coverage.run]
+source = ["src"]
+concurrency = ["multiprocessing", "thread"]
+parallel = true
+sigterm = true
