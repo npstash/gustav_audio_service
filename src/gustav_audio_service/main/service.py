@@ -184,11 +184,6 @@ class ScheduledTranscriptionService(TranscriptionService):
     def scheduler(self) -> ChunkScheduler:
         return self._scheduler
 
-    @property
-    def catalog(self) -> Catalog:
-        """Return the configurations and the workers of the selection."""
-        return self._catalog
-
     def _task(self, task: asyncio.Task[None]) -> asyncio.Task[None]:
         """Hold a reference to the task until it ends."""
         self._tasks.add(task)

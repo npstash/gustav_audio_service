@@ -218,6 +218,17 @@ def test_request_list_limits(tmp_path: Path) -> None:
     _run(tmp_path, body)
 
 
+def test_the_request_list_rejects_limits_that_are_not_valid() -> None:
+    with pytest.raises(ValueError):
+        RequestList(limit=0, non_priority_limit=0, retry_after_s=5)
+    with pytest.raises(ValueError):
+        RequestList(limit=4, non_priority_limit=5, retry_after_s=5)
+    with pytest.raises(ValueError):
+        RequestList(limit=8, non_priority_limit=4, retry_after_s=5, max_memory_bytes=100, priority_reserve_bytes=100)
+    with pytest.raises(ValueError):
+        RequestList(limit=8, non_priority_limit=4, retry_after_s=5, max_memory_bytes=100, priority_reserve_bytes=-1)
+
+
 def test_priority_request_excludes_other_requests_also_during_its_decode(tmp_path: Path) -> None:
     async def body(harness: Harness) -> None:
         normal = await harness.submit(1, 2, A2_GPU)

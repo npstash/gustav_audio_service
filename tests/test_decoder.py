@@ -247,6 +247,22 @@ def test_read_returns_a_copy_of_the_chunk(tmp_path: Path) -> None:
             decoded.read(Chunk(0, 0, 101, 0, CutKind.NONE))
 
 
+def test_the_decoder_rejects_values_that_are_not_valid(tmp_path: Path) -> None:
+    with pytest.raises(ValueError):
+        DecodedAudio(path=tmp_path / "audio.pcm", sample_count=0)
+    with pytest.raises(ValueError):
+        FfmpegDecoder(folder=tmp_path / "audio", concurrency=0)
+    decoder, folder, _ = _decoder(tmp_path)
+    data = _wav(numpy.arange(100, dtype=numpy.int16))
+
+    async def main() -> DecodedAudio:
+        return await decoder.decode(upload=data, max_samples=-1)
+
+    with pytest.raises(ValueError):
+        asyncio.run(main())
+    assert _files(folder) == []
+
+
 def test_audio_dir_comes_from_the_environment() -> None:
     assert audio_dir({AUDIO_DIR_ENV: "/tmp/audio"}) == Path("/tmp/audio")
     assert audio_dir({}) == DEFAULT_AUDIO_DIR
