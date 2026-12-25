@@ -185,7 +185,7 @@ def test_plan_rejects_values_that_are_not_valid() -> None:
 
 
 def test_plan_rejects_a_maximum_of_one_sample() -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="the maximum chunk length is too short"):
         plan_chunks(samples=_s(60.0), max_samples=1, silences=[], overlap_samples=OVERLAP)
 
 
