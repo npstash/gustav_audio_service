@@ -236,6 +236,12 @@ def test_read_vocabulary(tmp_path: Path) -> None:
         read_vocabulary(path)
 
 
+def test_read_vocabulary_ignores_an_empty_line(tmp_path: Path) -> None:
+    path = tmp_path / "vocab.txt"
+    path.write_text("<unk> 0\n\n<blk> 1\n", encoding="utf-8")
+    assert read_vocabulary(path) == ["<unk>", "<blk>"]
+
+
 # The provider with a fake model.
 
 

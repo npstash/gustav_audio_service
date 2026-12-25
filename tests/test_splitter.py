@@ -184,6 +184,33 @@ def test_plan_rejects_values_that_are_not_valid() -> None:
         plan_chunks(_s(60.0), MAX, [], MAX // 2)
 
 
+def test_plan_rejects_a_maximum_of_one_sample() -> None:
+    with pytest.raises(ValueError, match="the maximum chunk length is too short"):
+        plan_chunks(samples=_s(60.0), max_samples=1, silences=[], overlap_samples=OVERLAP)
+
+
+def test_a_chunk_rejects_values_that_are_not_valid() -> None:
+    with pytest.raises(ValueError):
+        Chunk(index=-1, start=0, end=10, overlap=0, cut_before=CutKind.NONE)
+    with pytest.raises(ValueError):
+        Chunk(index=0, start=10, end=10, overlap=0, cut_before=CutKind.NONE)
+    with pytest.raises(ValueError):
+        Chunk(index=1, start=0, end=10, overlap=10, cut_before=CutKind.OVERLAP)
+    with pytest.raises(ValueError):
+        Chunk(index=1, start=0, end=10, overlap=2, cut_before=CutKind.SILENCE)
+    with pytest.raises(ValueError):
+        Chunk(index=1, start=0, end=10, overlap=0, cut_before=CutKind.OVERLAP)
+
+
+def test_a_chunk_gives_its_times_in_seconds() -> None:
+    chunk = Chunk(index=1, start=SAMPLE_RATE, end=4 * SAMPLE_RATE, overlap=SAMPLE_RATE // 2, cut_before=CutKind.OVERLAP)
+    assert chunk.samples == 3 * SAMPLE_RATE
+    assert chunk.start_s == 1.0
+    assert chunk.end_s == 4.0
+    assert chunk.overlap_s == 0.5
+    assert chunk.duration_s == 3.0
+
+
 class _SlowVad(FakeVad):
     def speech_probabilities(self, audio: Audio) -> Probabilities:
         time.sleep(0.3)

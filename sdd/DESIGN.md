@@ -446,7 +446,7 @@ If Persona DB is not reachable, the service returns the transcript. The speakers
 | `python -m gustav_audio_service [--config FILE] download` | Downloads each model of the configuration that is not in the models folder (section 9.1). |
 | `python -m gustav_audio_service [--config FILE] serve` | Downloads the models, then starts the service. The image runs `serve`. SIGTERM and SIGINT stop it. |
 | `run.sh download [--config FILE]` | In the venv of the project: `download`. It gives its options to the command before the sub-command. |
-| `run.sh test [pytest args]` | Installs the test dependencies in a venv and runs the tests. The tests with the mark `target` do not run. On the target host, `-m target` selects them. |
+| `run.sh test [pytest args]` | Installs the test dependencies in a venv and runs the tests. It measures the line coverage and writes the report into `.local_assets/coverage/`. The tests with the mark `target` do not run. On the target host, `-m target` selects them. |
 | `prepare.sh [--dry-run] [--override FILE]` | Host, in the deploy bundle: makes the host folders, copies `compose.yaml` into the deploy folder and writes `.env` beside it (section 9.1). |
 
 - `--config` selects the configuration file (section 8.2).
