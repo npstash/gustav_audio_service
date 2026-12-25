@@ -98,6 +98,9 @@ class MemoryJobStore(JobStore):
         self._jobs: dict[str, Job] = {}
         self._tasks: dict[str, asyncio.Task[None]] = {}
 
+    def __len__(self) -> int:
+        return len(self._jobs)
+
     def add(self, handle: RequestHandle, response_format: ResponseFormat) -> Job:
         job = Job(new_job_id(), handle, response_format, int(self._wall_time()))
         self._jobs[job.id] = job
