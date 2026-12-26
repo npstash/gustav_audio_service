@@ -152,7 +152,7 @@ flowchart TD
 - **registry:** loads the engine provider of each engine from its reference in the section `engines` of the configuration file (section 8.2). The code uses no engine name.
 - **engine provider:** the interface to one speech engine (section 6.2.2). The configuration gives the provider and the backend of each worker.
   - **whisper:** OpenVINO GenAI `WhisperPipeline`, with word timestamps on. Each call asks for segment times and word times. The vocabulary prompt goes with each call as `hotwords`. A request language goes to the call. Without it, the pipeline detects the language.
-    - The construction sets `word_timestamps`. With the OpenVINO model cache on, it also sets the OpenVINO property `CACHE_DIR` (section 6.2.2). The two options in one construction are not verified on the target host.
+    - The construction sets `word_timestamps`. With the OpenVINO model cache on, it also sets the OpenVINO property `CACHE_DIR` (section 6.2.2).
     - Each call sets `return_timestamps`, `word_timestamps` and the task `transcribe`. A request language goes as the token `<|xx|>`.
     - Each call uses greedy decoding: the default of the pipeline.
     - The chunk result: section 6.2.2.
@@ -387,8 +387,7 @@ Result of the rules: a voice command waits for at most one chunk of a normal req
 
 ##### Known limits
 
-- The api holds each upload in memory until the decode. MAX_REQUEST_MEMORY counts only the uploads of the request list.
-- MAX_REQUEST_MEMORY does not count an upload that the api reads before the request list accepts it. Each such upload is up to MAX_UPLOAD (300 MB).
+- MAX_REQUEST_MEMORY does not count an upload that the api holds in memory before the request list accepts it. Each such upload is at most MAX_UPLOAD (300 MB).
 
 #### 6.1.4 Decode, split and merge
 
@@ -453,11 +452,6 @@ Result of the rules: a voice command waits for at most one chunk of a normal req
 - The text of the result is the texts of its segments, separated by one space.
 
 **Language.** Each chunk detects its own language. Each segment carries the language of its chunk. The language of the result is the language with the most audio. The count uses the length of each chunk with no overlap. If two languages have the same amount of audio, the first one in the audio wins.
-
-##### Known limits
-
-- The texts of Whisper and of Parakeet for audio with noise or silence are not measured.
-- The merge after a cut with an overlap is not measured.
 
 #### 6.1.5 Speakers
 
@@ -742,7 +736,6 @@ The splitter finds the silences with a hysteresis of the defaults of `get_speech
 ##### Known limits
 
 - The decoder holds the upload and, on the WAV fast path, its samples in memory during the decode.
-- The hysteresis of the voice activity detector is not measured with noise.
 
 #### 6.2.6 Transcription, selection, request list and chunk scheduler
 
@@ -1042,7 +1035,7 @@ A key that is not known, a missing key or a value of the wrong type stops the se
 - The cache folder is the parent folder of the models folder. It holds two compile caches.
 - The OpenVINO model cache: a worker with RUNTIME_LAYER_CACHING (true) sets the OpenVINO property `CACHE_DIR` to `openvino_cache/` of the cache folder. A worker with the value `false` gives no `CACHE_DIR` and makes no `openvino_cache/` (section 6.2.2).
 - The compiler cache of the GPU driver: each worker sets `NEO_CACHE_DIR` to `neo_compiler_cache/` of the cache folder, if the variable is not set. RUNTIME_LAYER_CACHING has no effect on it.
-- In the default configuration file, `parakeet-gpu` has the OpenVINO model cache off. OpenVINO 2026.4.1 on the GPU of the target host gives wrong outputs for the Parakeet encoder from the OpenVINO model cache. The encoder then compiles at each load, in about 4 s with a warm compiler cache of the GPU driver.
+- In the default configuration file, `parakeet-gpu` has the OpenVINO model cache off: with OpenVINO 2026.4.1, the Parakeet encoder on the GPU gives wrong outputs from that cache. Thus the encoder compiles at each load, in about 4 s with a warm compiler cache of the GPU driver.
 - The compile cache of a Whisper model on the GPU is about the size of its weights. Thus the cache folder needs about two times the size of the models.
 - The main process writes no audio and no transcript text to the standard output.
 - The image holds only the files of the repository at the release tag. A restart of the container does not update the code. A new release and `deploy.sh` of the deployment project do.
@@ -1102,8 +1095,6 @@ The cache folder holds no data for a backup. The service downloads the models ag
 
 - The Level Zero runtime of the GPU in the image has no patch. The workers do not load it.
 - The held package of the OpenCL runtime gets no updates of the distribution.
-- The patched OpenCL runtime is not tested with more than one GPU context in one process.
-- The `tmpfs` at `HOME/.cache` with the bind mount of the cache folder below it is not verified.
 
 ### 9.2 Memory
 
@@ -1134,10 +1125,6 @@ The limit comes from these parts:
 - A start with cold caches needs 14.6 GiB, before the service accepts a request.
 - A stress test with 8 requests of 1.9 h each gave a maximum of 17.9 GiB, with no out-of-memory event at limits of 20, 22 and 24 GiB. The decoded audio used about 220 MiB for each hour.
 - The kernel can reclaim the file cache. It uses the rest of the limit.
-
-#### Known limits
-
-- The memory of the container with MAX_REQUEST_MEMORY full is not measured.
 
 ## 10. Open issues
 
