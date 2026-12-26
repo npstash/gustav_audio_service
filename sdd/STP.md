@@ -2,17 +2,103 @@
 
 **SDD template version:** 2
 
+## Terms
+
+- **alias:** A name of a configuration in the configuration file.
+- **backend:** The device that an engine runs on: `GPU` or `NPU`.
+- **cache folder:** The parent folder of the models folder. It also holds the compile caches.
+- **chunk:** A part of the audio of a request that a worker transcribes in one call.
+- **chunk result:** The text, the language, the segments and the words of one chunk.
+- **client:** A program that sends audio to the service and gets the transcript.
+- **combined configuration:** A configuration that names two worker configurations on different backends: a primary and a guard.
+- **configuration:** A worker configuration or a combined configuration. The form field `model` of a request names it.
+- **contract suite:** The tests of an interface that run against each implementation of the interface, also against its fake.
+- **decoded audio:** The audio of an upload as 16 kHz mono float32 PCM.
+- **engine:** A speech-to-text program that a worker runs, e.g. Whisper or Parakeet.
+- **engine provider:** The interface to one speech engine.
+- **grace time:** The time PRIORITY_GRACE (60 s) after the last chunk of a priority request. In it, the GPU takes no chunk of a normal request.
+- **guard:** The worker of a combined configuration whose model has the trait `no_hallucination`.
+- **job:** A request that the service answers at once with a job ID. The client reads the state and the result later.
+- **models folder:** The folder of the downloaded models.
+- **normal request:** A request with `priority` `false`.
+- **OpenVINO model cache:** The compile cache that OpenVINO writes into its `CACHE_DIR`.
+- **overlap:** The audio at the start of a chunk that the chunk before also has.
+- **primary:** The worker of a combined configuration whose model does not have the trait `no_hallucination`. The text of the result comes from it.
+- **priority request:** A request with `priority` `true`. Its chunks run before the chunks of each normal request.
+- **ready request:** A request whose decode and split are done. With the preprocessing, the speech parts of its chunks are also found.
+- **repetition:** A phrase of REPEAT_WORDS (6) words that occurs more than REPEAT_MAX (3) times in a chunk result.
+- **request:** One upload of a client with its form fields, from its acceptance to its result. It is a synchronous call or a job.
+- **request list:** The list of the accepted requests. It applies the limits.
+- **segment:** A part of a text, with its start time and its end time.
+- **silence:** A pause of MIN_SILENCE (0.3 s) or longer.
+- **slot:** The place of one running chunk on a backend. The chunk scheduler has two slots: the GPU and the NPU.
+- **speech part:** A part of a chunk that the voice activity detector gives as speech.
+- **target host:** The host that the service runs on.
+- **target test:** A test with the mark `target`. It needs an item of the target environment.
+- **time map:** The map from the times of the joined speech parts of a chunk back to the times of the chunk.
+- **trait:** A word that the configuration file gives to a model. The code reads `no_hallucination`: the model writes no text in silence and no repetitions.
+- **transcript:** The text of the audio of a request, with its language and its segments.
+- **upload:** The audio file of a request.
+- **verified fake:** A fake of an interface that passes the contract suite of the interface.
+- **voice activity detector:** The part of the main process that gives the speech probabilities of audio.
+- **worker:** One process for one worker configuration. It holds one loaded model and transcribes one chunk at a time.
+- **worker configuration:** A configuration that fixes the engine, the model and the backend of one worker.
+
+## Test environment
+
+### Run
+
+- `run.sh test [pytest args]` makes the venv of the project, installs the packages of `requirements-dev.txt` and runs pytest on `tests/`. It measures the line coverage of `src/` and writes the report into `.local_assets/coverage/`.
+- `.venv/bin/python -m pytest` runs the tests directly.
+- A usual run does not run the target tests: `pytest.ini` deselects the mark `target`. On the target host, `run.sh test -m target` runs them.
+
+### Test doubles
+
+| Test double | File | Stands for |
+| --- | --- | --- |
+| Fake engine provider | `tests/fake_engine.py` | An engine provider. The tests of the configuration, the worker and the worker pool use it in real worker processes. The first sample of a chunk selects its behaviour: a result, an error, an exit of the process, no answer or a slow answer. It writes its loads and its state into files of a temporary folder. |
+| Fake ffmpeg | `tests/fake_ffmpeg.py` | The ffmpeg command line, for the tests of the decoder. The first bytes of the input file select its behaviour: a failure, no samples, a slow run or no end. It writes one line for each start and each end into a file of the test. |
+| Fake voice activity detector | `tests/fake_vad.py` | The voice activity detector, for the tests of the splitter, of the transcription and of the api. It gives the probability 0 to each frame that starts in a pause of the test, and 1 to each other frame. It counts its calls. |
+| Fake worker pool | `tests/fake_worker_pool.py` | The worker pool, for the tests of the transcription and of the api. It is a verified fake: the contract suite `tests/test_worker_pool_contract.py` runs against the worker pool with real worker processes and against the fake. The test ends each chunk with a result or a failure. |
+| Fake decoder, fake splitter, fake clock | `tests/fake_pipeline.py` | The decoder, the splitter and the clock, for the tests of the transcription, of the api and of `serve`. An upload is a text with a tag and a number of chunks. A gate stops the decode or the split of a tag until the test opens it. The test moves the fake clock. |
+| Fake snapshot function | `tests/test_download.py` | The download from Hugging Face. It records each call and writes one file, or raises an error. |
+| Fake result objects, fake joint network and fake model | `tests/test_whisper.py`, `tests/test_parakeet.py` | The objects of OpenVINO and OpenVINO GenAI, for the tests of the two engine providers. These tests load no model. |
+
+- The tests of the preprocessing functions, of the repetition check and of the merge of a combined configuration use no fake.
+- The selection, the transcription and the api use the configuration set of `tests/test_selection.py`: four workers of the fake engines `engine-a` and `engine-b`, a combined configuration and aliases, in the structure of the default set.
+- The tests that do not test an engine provider name no engine of the configuration file.
+
+### Marks
+
+| Mark | Needs |
+| --- | --- |
+| `target` | An item of the target environment. Each target test has this mark and one of the marks below. |
+| The mark of the target host | The target host with its Intel GPU, its NPU and the downloaded models in the models folder. |
+| `target_ffmpeg` | ffmpeg on the `PATH`. |
+| `target_vad_model` | The downloaded model `silero-vad` in the models folder. |
+
+`pytest.ini` defines the marks. An unknown mark is an error. A target test fails if its model is not in the models folder.
+
+### Test data
+
+The test data is in `tests/data/`.
+
+| File | Content | Source and licence |
+| --- | --- | --- |
+| `fleurs_pl_1.wav` | 6.48 s of read Polish speech, 16 kHz, mono, 16-bit WAV. | The dev set `pl_pl` of [FLEURS](https://huggingface.co/datasets/google/fleurs), file `15287214836730084554.wav` (Google, CC BY 4.0). It is changed from 32-bit float to 16-bit. Reference: Conneau et al., "FLEURS: Few-shot Learning Evaluation of Universal Representations of Speech", 2022. |
+| `parakeet_mel_reference.npy` | The mel features of `nemo128.onnx` for the test signal of `make_parakeet_mel_reference.py`. | Made by `make_parakeet_mel_reference.py` of this project. |
+| `make_parakeet_mel_reference.py` | The script that makes `parakeet_mel_reference.npy` with onnxruntime, outside the image. The tests do not run it. They use its test signal: tones and noise with a fixed seed. | This project. |
+
+### Isolation
+
+- Each file that a test writes is in `.local_assets/` of the project: the temporary folders of pytest in `.local_assets/pytest/`, the cache of pytest in `.local_assets/pytest-cache/`.
+- Each test of `tests/test_download.py` sets `XDG_CONFIG_HOME` to a folder without `gustav_audio_service/config.yaml`. The command line then uses `config/config.yaml` of the project, unless the test writes a user file. The tests of the command line set the models folder to a temporary folder.
+- The tests of the worker and of the worker pool start real worker processes in the `spawn` mode. Each test stops its processes.
+- The tests of `serve` open a real HTTP server on a free port of the loopback addresses. The tests of the api use the test client of aiohttp.
+- A test that is no target test uses no network outside the host, no GPU, no NPU, no ffmpeg and no downloaded model.
+- A target test of an engine provider uses new compile caches in a temporary folder and deletes them after the test. It does not write into the cache folder of the service.
+
 ## 1. Unit tests
-
-The tests of the worker and the worker pool use the fake engine provider of `tests/fake_engine.py` in real worker processes. The tests of the decoder use the fake ffmpeg of `tests/fake_ffmpeg.py`, the tests of the splitter use the fake voice activity detector of `tests/fake_vad.py`. The tests of the transcription and of the api use the verified fake worker pool of `tests/fake_worker_pool.py`, the fake decoder, splitter and clock of `tests/fake_pipeline.py`, and the fake voice activity detector for the preprocessing. The tests of the preprocessing functions use no fake. The selection, the transcription and the api use the configuration set of `tests/test_selection.py`: four workers of the fake engines `engine-a` and `engine-b`, a combined configuration and aliases, in the structure of the default set. The tests that do not test an engine provider name no engine of the configuration file. The tests of the repetition check and of the merge of a combined configuration use no fake.
-
-The test data is in `tests/data/`:
-
-- `fleurs_pl_1.wav`: 6.48 s of read Polish speech, 16 kHz, mono, 16-bit WAV. The source is the dev set `pl_pl` of [FLEURS](https://huggingface.co/datasets/google/fleurs), file `15287214836730084554.wav` (Google, CC BY 4.0). It is changed from 32-bit float to 16-bit. Reference: Conneau et al., "FLEURS: Few-shot Learning Evaluation of Universal Representations of Speech", 2022.
-- `parakeet_mel_reference.npy`: the mel features of `nemo128.onnx` for the test signal of `make_parakeet_mel_reference.py`.
-- `make_parakeet_mel_reference.py`: the script that makes `parakeet_mel_reference.npy` with onnxruntime, outside the image. The tests do not run it.
-
-Each test of `tests/test_download.py` sets `XDG_CONFIG_HOME` to a folder without `gustav_audio_service/config.yaml`. The command line then uses `config/config.yaml` of the project, unless the test writes a user file.
 
 | Test | Description | Verifies |
 | --- | --- | --- |
@@ -282,7 +368,19 @@ None.
 
 ## 4. Integration tests
 
-None.
+| Test | Description | Verifies |
+| --- | --- | --- |
+| `tests/test_whisper_target.py::test_whisper_loads_on_the_gpu_and_transcribes` | Target environment: the marks `target` and the mark of the target host. Loads `whisper-turbo-gpu` from the models folder on the GPU, with new compile caches in `.local_assets/` and the cache setting of the configuration. The test deletes these caches and restores `NEO_CACHE_DIR` after it. Transcribes 2 s of a quiet tone with the language `en`. Expected: the model is in the models folder, the language is `en`, the result has words, and each segment and word lies between 0 s and 2 s. | engine provider, `DESIGN 5.2` |
+| `tests/test_parakeet_target.py::test_parakeet_loads_and_transcribes` | Target environment: the marks `target` and the mark of the target host. For `parakeet-gpu` and `parakeet-npu`: loads the model from the models folder on the backend of the configuration, with new compile caches in `.local_assets/` and the cache setting of the configuration. The test deletes these caches and restores `NEO_CACHE_DIR` after it. Transcribes 2 s of a quiet tone with the language `en`. Expected: the model is in the models folder, the load works, the language is `en`, the result has a word list, and each segment and word lies between 0 s and 2 s. Then transcribes `tests/data/fleurs_pl_1.wav` (6.48 s of Polish speech of FLEURS) with no language. Expected: no language; a word error rate of at most 0.2 against the transcript of FLEURS, with lowercase words and no punctuation; words in the order of their start, each between 0 s and the end of the sample. | engine provider, `DESIGN 5.2` |
+| `tests/test_openvino_cache_target.py::test_a_new_process_gives_the_same_text_from_the_openvino_model_cache` | Target environment: the marks `target` and the mark of the target host. For each worker configuration of `config/config.yaml` with the OpenVINO model cache on: a new process of the spawn mode loads the model with the engine provider of its engine, with a new compiler cache of the GPU driver and an empty OpenVINO cache folder, both in `.local_assets/`, and transcribes `tests/data/fleurs_pl_1.wav` with no language. A second new process does the same with the same cache folders: it imports the blob. The test deletes both folders after it. Expected: the model is in the models folder; the first process writes a blob and gives text that is not empty; the second process gives the same text. A worker with the cache off is not tested. | engine provider, `DESIGN 9.1` |
+| `tests/test_decoder_ffmpeg_target.py::test_ffmpeg_resamples_a_stereo_wav_to_16k_mono` | Target environment: the marks `target` and `target_ffmpeg`. Decodes 1 s of a 44.1 kHz stereo WAV with a tone at half of the full scale, with the real ffmpeg. Expected: 16000 samples (with a tolerance of 16), and a peak between 0.45 and 0.55: the mix to mono is the mean of the channels. | decoder |
+| `tests/test_decoder_ffmpeg_target.py::test_ffmpeg_decodes_flac` | Target environment: the marks `target` and `target_ffmpeg`. Changes 2 s of a WAV to FLAC with ffmpeg, then decodes the FLAC. Expected: a length of 2 s, with a tolerance of 0.01 s. | decoder |
+| `tests/test_decoder_ffmpeg_target.py::test_ffmpeg_stops_at_the_maximum_number_of_samples` | Target environment: the marks `target` and `target_ffmpeg`. Changes 2 s of a WAV to FLAC with ffmpeg, then decodes it with a maximum of 2.1 s, 1.99 s and 1 s of samples. Expected: 2 s of audio for 2.1 s; `AudioLimitError` for 1.99 s and for 1 s; no file stays. | decoder |
+| `tests/test_decoder_ffmpeg_target.py::test_ffmpeg_rejects_bytes_that_are_not_audio` | Target environment: the marks `target` and `target_ffmpeg`. Decodes text bytes. Expected: `DecodeError` with the exit code of ffmpeg, and no file stays in the folder. | decoder |
+| `tests/test_decoder_ffmpeg_target.py::test_ffmpeg_reads_a_wav_with_the_data_size_0` | Target environment: the marks `target` and `target_ffmpeg`. Decodes 1 s of a 16 kHz mono 16-bit WAV with the data size 0 in its header. Expected: 16000 samples. | decoder |
+| `tests/test_decoder_ffmpeg_target.py::test_ffmpeg_rejects_a_wav_with_no_samples` | Target environment: the marks `target` and `target_ffmpeg`. Decodes a 16 kHz mono 16-bit WAV with no samples. Expected: `DecodeError` with "no audio samples", and no file stays in the folder. | decoder |
+| `tests/test_vad_target.py::test_the_model_gives_one_low_probability_for_each_frame_of_quiet_audio` | Target environment: the marks `target` and `target_vad_model`. Loads the model VAD_MODEL (`silero-vad`) of the models folder on VAD_DEVICE (`CPU`) and gives it 1.1 s of quiet noise, two times. Expected: the model is in the models folder; one float32 probability for each frame, also for the partial last frame; each one from 0 to below VAD_SPEECH_THRESHOLD; the same probabilities in the second call. | voice activity detector |
+| `tests/test_vad_target.py::test_the_splitter_cuts_quiet_audio_at_the_middle_of_the_window` | Target environment: the marks `target` and `target_vad_model`. Splits 40 s of zeros with the real detector and a maximum of 30 s. Expected: the full audio is a silence, so the cut is at 22.5 s, the middle of the window; the chunks have the cuts `none` and `silence`. | splitter, voice activity detector |
 
 ## 5. QAS tests
 
@@ -300,17 +398,6 @@ None.
 | --- | --- | --- |
 | `tests/test_types.py::test_mypy_strict` | Runs mypy in strict mode with `mypy.ini` on `src/`, `tests/` and `conftest.py`. Expected: no error. | none |
 | `tests/test_types.py::test_no_explicit_any` | Searches each Python file of `src/`, `tests/` and `conftest.py` for an import of `Any` or `Any` as a type. It does not search its own file. Expected: no line is found. | none |
-| `tests/test_whisper_target.py::test_whisper_loads_on_the_gpu_and_transcribes` | Target environment: the marks `target` and the mark of the target host. Loads `whisper-turbo-gpu` from the models folder on the GPU, with new compile caches in `.local_assets/` and the cache setting of the configuration. The test deletes these caches and restores `NEO_CACHE_DIR` after it. Transcribes 2 s of a quiet tone with the language `en`. Expected: the model is in the models folder, the language is `en`, the result has words, and each segment and word lies between 0 s and 2 s. | engine provider, `DESIGN 5.2` |
-| `tests/test_parakeet_target.py::test_parakeet_loads_and_transcribes` | Target environment: the marks `target` and the mark of the target host. For `parakeet-gpu` and `parakeet-npu`: loads the model from the models folder on the backend of the configuration, with new compile caches in `.local_assets/` and the cache setting of the configuration. The test deletes these caches and restores `NEO_CACHE_DIR` after it. Transcribes 2 s of a quiet tone with the language `en`. Expected: the model is in the models folder, the load works, the language is `en`, the result has a word list, and each segment and word lies between 0 s and 2 s. Then transcribes `tests/data/fleurs_pl_1.wav` (6.48 s of Polish speech of FLEURS) with no language. Expected: no language; a word error rate of at most 0.2 against the transcript of FLEURS, with lowercase words and no punctuation; words in the order of their start, each between 0 s and the end of the sample. | engine provider, `DESIGN 5.2` |
-| `tests/test_openvino_cache_target.py::test_a_new_process_gives_the_same_text_from_the_openvino_model_cache` | Target environment: the marks `target` and the mark of the target host. For each worker configuration of `config/config.yaml` with the OpenVINO model cache on: a new process of the spawn mode loads the model with the engine provider of its engine, with a new compiler cache of the GPU driver and an empty OpenVINO cache folder, both in `.local_assets/`, and transcribes `tests/data/fleurs_pl_1.wav` with no language. A second new process does the same with the same cache folders: it imports the blob. The test deletes both folders after it. Expected: the model is in the models folder; the first process writes a blob and gives text that is not empty; the second process gives the same text. A worker with the cache off is not tested. | engine provider, `DESIGN 9.1` |
-| `tests/test_decoder_ffmpeg_target.py::test_ffmpeg_resamples_a_stereo_wav_to_16k_mono` | Target environment: the marks `target` and `target_ffmpeg`. Decodes 1 s of a 44.1 kHz stereo WAV with a tone at half of the full scale, with the real ffmpeg. Expected: 16000 samples (with a tolerance of 16), and a peak between 0.45 and 0.55: the mix to mono is the mean of the channels. | decoder |
-| `tests/test_decoder_ffmpeg_target.py::test_ffmpeg_decodes_flac` | Target environment: the marks `target` and `target_ffmpeg`. Changes 2 s of a WAV to FLAC with ffmpeg, then decodes the FLAC. Expected: a length of 2 s, with a tolerance of 0.01 s. | decoder |
-| `tests/test_decoder_ffmpeg_target.py::test_ffmpeg_stops_at_the_maximum_number_of_samples` | Target environment: the marks `target` and `target_ffmpeg`. Changes 2 s of a WAV to FLAC with ffmpeg, then decodes it with a maximum of 2.1 s, 1.99 s and 1 s of samples. Expected: 2 s of audio for 2.1 s; `AudioLimitError` for 1.99 s and for 1 s; no file stays. | decoder |
-| `tests/test_decoder_ffmpeg_target.py::test_ffmpeg_rejects_bytes_that_are_not_audio` | Target environment: the marks `target` and `target_ffmpeg`. Decodes text bytes. Expected: `DecodeError` with the exit code of ffmpeg, and no file stays in the folder. | decoder |
-| `tests/test_decoder_ffmpeg_target.py::test_ffmpeg_reads_a_wav_with_the_data_size_0` | Target environment: the marks `target` and `target_ffmpeg`. Decodes 1 s of a 16 kHz mono 16-bit WAV with the data size 0 in its header. Expected: 16000 samples. | decoder |
-| `tests/test_decoder_ffmpeg_target.py::test_ffmpeg_rejects_a_wav_with_no_samples` | Target environment: the marks `target` and `target_ffmpeg`. Decodes a 16 kHz mono 16-bit WAV with no samples. Expected: `DecodeError` with "no audio samples", and no file stays in the folder. | decoder |
-| `tests/test_vad_target.py::test_the_model_gives_one_low_probability_for_each_frame_of_quiet_audio` | Target environment: the marks `target` and `target_vad_model`. Loads the model VAD_MODEL (`silero-vad`) of the models folder on VAD_DEVICE (`CPU`) and gives it 1.1 s of quiet noise, two times. Expected: the model is in the models folder; one float32 probability for each frame, also for the partial last frame; each one from 0 to below VAD_SPEECH_THRESHOLD; the same probabilities in the second call. | voice activity detector |
-| `tests/test_vad_target.py::test_the_splitter_cuts_quiet_audio_at_the_middle_of_the_window` | Target environment: the marks `target` and `target_vad_model`. Splits 40 s of zeros with the real detector and a maximum of 30 s. Expected: the full audio is a silence, so the cut is at 22.5 s, the middle of the window; the chunks have the cuts `none` and `silence`. | splitter, voice activity detector |
 
 ## 8. Open issues
 

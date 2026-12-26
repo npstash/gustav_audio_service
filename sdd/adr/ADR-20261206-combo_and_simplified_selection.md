@@ -19,7 +19,7 @@ The values are the word error rate after a normalization of numbers and units.
 
 - Whisper writes text in silence and in noise, and repeats a phrase up to 24 times. Parakeet writes no repetitions, but it misreads more words.
 - The service gives silence to Whisper. The voice activity detector only selects the cuts between chunks.
-- Whisper large-v3 needs 8.5 s for 30 s of speech on the GPU of the target host. QAS-001 of the voice client allows 2 s for the full command. Thus large-v3 cannot serve voice commands.
+- Whisper large-v3 needs 8.5 s for 30 s of speech on the GPU of the target host. gustav_voice_code:QAS-001 allows 2 s for the full command. Thus large-v3 cannot serve voice commands.
 - Whisper turbo on the GPU and Parakeet on the NPU run at the same time with no loss. For 10 s of speech: 0.86 s and 0.43 s. For 30 s of speech: 2.45 s and 1.15 s.
 - Two models give no majority for each word. A vote of words needs three models.
 - Beam search with 5 beams in Whisper turbo gave no constant gain on 24 chunks of 30 s: lectures, voice recordings and phone calls. In chunks with a signal-to-noise ratio below 10 dB, it made two new repetitions and removed one. On the CPU, it needed 1.3 times the time of greedy decoding.
@@ -77,9 +77,9 @@ The selection has more parts than its clients use:
 
 ## Consequences
 
-- The voice client must send the ID of a configuration or an alias in `model`, and `priority`, in place of `model=auto` and `preferences` (REQ-020 and REQ-023 of the voice client). Until it changes, each of its requests gets `404` `model_not_found`: `auto` does not exist. Deploy this change only together with the change of the voice client.
+- The voice client must send the ID of a configuration or an alias in `model`, and `priority`, in place of `model=auto` and `preferences` (gustav_voice_code:REQ-020 and gustav_voice_code:REQ-023). Until it changes, each of its requests gets `404` `model_not_found`: `auto` does not exist. Deploy this change only together with the change of the voice client.
 - The RAG worker must select a configuration by its ID.
 - A combined request uses both slots for each chunk. A priority combined request locks both slots, as each priority request does now.
-- A combined request of 30 s of speech needs about 2.5 s. It does not meet QAS-001 of the voice client for 30 s. It meets QAS-001 for 10 s.
+- A combined request of 30 s of speech needs about 2.5 s. It does not meet gustav_voice_code:QAS-001 for 30 s. It meets it for 10 s.
 - Whisper large-v3 stays a configuration, but no alias and no rule selects it.
 - The selection code, the label parser, the tie rule and the background rule of the scheduler are removed. The tests of the filters, of the tie and of the background class are removed.
