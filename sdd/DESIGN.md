@@ -49,7 +49,7 @@ System boundary: the audio service. Persona DB is a separate project.
 ```mermaid
 flowchart TD
     C1[Voice client<br/><i>client of gustav_voice_code</i>] -->|audio in, transcript out; HTTP| S[Audio service<br/><i>this system</i>]
-    C2[RAG client<br/><i>client, future</i>] -->|recordings in, transcripts out; HTTP| S
+    C2[RAG client<br/><i>client</i>] -->|recordings in, transcripts out; HTTP| S
     S -->|fingerprint in, identity out; HTTP| P[Persona DB<br/><i>external system</i>]
     S -->|model download, HTTPS| H[Hugging Face<br/><i>external system</i>]
 ```
@@ -202,7 +202,7 @@ The body is `multipart/form-data`. Other content types give `400` `invalid_value
 - The service changes `language` to lowercase. Each worker of the configuration must know the language (section 6.1.2). The engine provider of the worker gives its languages (section 6.2.2).
 - A text field is at most MAX_FIELD (64 KiB). A longer field gives `400` `invalid_value`.
 - The body is at most MAX_UPLOAD (300 MB) and FORM_OVERHEAD (1 MiB). One MB of MAX_UPLOAD is 1 048 576 bytes.
-- `speakers` `identify` and `diarize` give the speakers of the result (section 6.1.5).
+- With `speakers` `identify` or `diarize`, the result has `speakers_status` (section 6.1.5). If the speaker provider answers `not_possible` (section 6.2.1), `speakers_status` is `not_possible`.
 
 A function that the worker of the request does not support is not an error. The result says that it was not possible. A `prompt` for a worker with no `prompt` capability has no effect. If the worker of the request, or the primary of a combined configuration, has no `prompt` capability, the result gets a warning with the code `prompt_ignored`. A guard without the capability gives no warning: the text comes from the primary.
 
