@@ -1,4 +1,4 @@
-"""The HTTP API of the service with aiohttp (DESIGN, section 6.1.1).
+"""The HTTP API of the service with aiohttp.
 
 Api holds the transcription service, the job store and the model list. Its middleware answers
 each error with the OpenAI error form and writes one log line for each request. The log line
@@ -73,7 +73,7 @@ def error_response(error: ServiceError) -> web.Response:
 
 
 class Api:
-    """The operations of section 6.1.1 over the transcription service and the job store.
+    """The HTTP operations over the transcription service and the job store.
 
     created is the start time of the service in Unix seconds, for the model list.
     """

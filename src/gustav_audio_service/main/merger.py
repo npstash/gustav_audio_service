@@ -1,4 +1,4 @@
-"""The merger: chunk results in, the transcript of the request out (DESIGN, sections 6.1.4 and 6.2.5).
+"""The merger: chunk results in, the transcript of the request out.
 
 All times of the transcript are in seconds from the start of the audio. After a cut at a silence,
 the merger joins the chunks. After a cut with an overlap, it finds the join point in the words of
@@ -166,7 +166,7 @@ def worker_text(results: Sequence[tuple[Chunk, ChunkResult]]) -> WorkerText:
 
 
 class OverlapMerger(Merger):
-    """The merger of DESIGN, section 6.1.4. min_match_words is MERGE_MIN_MATCH_WORDS."""
+    """The merger that joins the chunk results at their overlaps. min_match_words is MERGE_MIN_MATCH_WORDS."""
 
     def __init__(self, min_match_words: int) -> None:
         if min_match_words < 1:

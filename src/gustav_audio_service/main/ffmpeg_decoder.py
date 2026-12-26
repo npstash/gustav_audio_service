@@ -1,4 +1,4 @@
-"""The decoder with ffmpeg and the WAV fast path (DESIGN, sections 6.1.4 and 6.2.5).
+"""The decoder with ffmpeg and the WAV fast path.
 
 A WAV upload with 16 kHz mono 16-bit PCM skips ffmpeg: a thread changes its samples to float32.
 Each other upload goes into a temporary input file. Then one ffmpeg process for each upload

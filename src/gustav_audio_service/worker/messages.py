@@ -1,4 +1,4 @@
-"""The messages on the pipe between the main process and a worker (DESIGN, section 6.2.4).
+"""The messages on the pipe between the main process and a worker.
 
 Each message is a dataclass. The pipe pickles it. The audio of a chunk is a float32 numpy array.
 """

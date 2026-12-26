@@ -1,4 +1,4 @@
-"""The contract suite of the WorkerPool interface (DESIGN, section 6.2.3).
+"""The contract suite of the WorkerPool interface.
 
 The suite runs against ProcessWorkerPool with the fake engine provider, and against the fake of
 fake_worker_pool.py with auto_complete. The fake is then a verified fake for the tests of the service.

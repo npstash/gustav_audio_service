@@ -1,4 +1,4 @@
-"""The splitter: decoded audio in, chunks out (DESIGN, sections 6.1.4 and 6.2.5).
+"""The splitter: decoded audio in, chunks out.
 
 Audio that is not longer than the maximum chunk length is one chunk, with no voice activity
 detector. Longer audio goes through the detector one time, in a thread. Then plan_chunks cuts at

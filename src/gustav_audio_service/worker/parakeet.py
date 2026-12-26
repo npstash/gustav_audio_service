@@ -1,4 +1,4 @@
-"""The engine provider parakeet: Parakeet TDT 0.6b v3 with OpenVINO (DESIGN, section 5.2).
+"""The engine provider parakeet: Parakeet TDT 0.6b v3 with OpenVINO.
 
 The model is the ONNX export of istupakov/parakeet-tdt-0.6b-v3-onnx: an encoder, a decoder with
 the joint network, and the vocabulary. The module imports openvino only in load. Before the
@@ -66,7 +66,7 @@ SENTENCE_ENDS: tuple[str, ...] = (".", "?", "!")
 CACHE_DIR_PROPERTY: str = "CACHE_DIR"
 PERFORMANCE_HINT_PROPERTY: str = "PERFORMANCE_HINT"
 PERFORMANCE_HINT_VALUE: str = "LATENCY"
-# The languages of Parakeet TDT 0.6b v3 (DESIGN, section 6.2.2).
+# The languages of Parakeet TDT 0.6b v3.
 PARAKEET_LANGUAGES: frozenset[str] = frozenset(
     "bg cs da de el en es et fi fr hr hu it lt lv mt nl pl pt ro ru sk sl sv uk".split()
 )

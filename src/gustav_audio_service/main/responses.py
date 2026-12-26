@@ -1,4 +1,4 @@
-"""The JSON bodies of the api: the result, the error form, the job and the model list (DESIGN, section 6.1.1).
+"""The JSON bodies of the api: the result, the error form, the job and the model list.
 
 The functions make plain JSON values. They do no I/O.
 """
@@ -89,7 +89,7 @@ def service_error(error: BaseException) -> ServiceError:
 
 
 def model_entries(catalog: Catalog, created: int) -> JsonObject:
-    """Return the OpenAI list form of the configurations, then of the aliases (DESIGN, section 6.1.1).
+    """Return the OpenAI list form of the configurations, then of the aliases.
 
     A worker configuration has the properties of its worker. A combined configuration has its
     primary, its guard and its maximum chunk length. An alias has the ID of its configuration. created is the start time of the service in Unix seconds.

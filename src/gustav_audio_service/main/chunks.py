@@ -1,4 +1,4 @@
-"""The chunks of a request: the output of the splitter and the input of the merger (DESIGN, section 6.2.5).
+"""The chunks of a request: the output of the splitter and the input of the merger.
 
 A chunk is a part of the decoded audio. The positions are sample indices from the start of the
 audio, at SAMPLE_RATE.

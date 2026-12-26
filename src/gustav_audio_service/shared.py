@@ -1,7 +1,7 @@
 """The value types, the errors and the openvino import guard that the main process and the worker share.
 
 This module imports no other module of the package. Each component can import it without an
-import cycle. DESIGN, sections 6.2.2 and 6.2.3, defines the types.
+import cycle.
 """
 from __future__ import annotations
 
@@ -73,14 +73,14 @@ def block_openvino_telemetry() -> None:
 
 @dataclass(frozen=True)
 class Capabilities:
-    """The functions of an engine provider (DESIGN, section 6.1.1, "Configurations")."""
+    """The functions of an engine provider."""
 
     language_detection: bool
     prompt: bool
     word_times: bool
 
     def names(self) -> tuple[str, ...]:
-        """Return the names of the capabilities that are true, in the order of DESIGN."""
+        """Return the names of the capabilities that are true, in the order of the fields."""
         flags = (
             ("language_detection", self.language_detection),
             ("prompt", self.prompt),
@@ -109,7 +109,7 @@ class Word:
 
 @dataclass(frozen=True)
 class ChunkResult:
-    """The result of one chunk (DESIGN, section 6.2.2)."""
+    """The result of one chunk."""
 
     text: str
     language: str | None
@@ -118,7 +118,7 @@ class ChunkResult:
 
 
 class FailureReason(enum.Enum):
-    """The cause of a failed chunk (DESIGN, section 6.1.1, "Failures")."""
+    """The cause of a failed chunk."""
 
     # The engine provider raised an error.
     ERROR = "error"

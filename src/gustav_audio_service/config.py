@@ -366,7 +366,10 @@ def _combined(config_id: str, section: _Section) -> CombinedConfig:
 def _check_combined(
     item: CombinedConfig, configurations: Mapping[str, ConfigItem], models: Mapping[str, ModelSource]
 ) -> None:
-    """Raise ConfigError if the combined configuration does not name two workers as DESIGN, section 8.2, asks."""
+    """Raise ConfigError if the combined configuration is not valid.
+
+    It names two worker configurations on different backends. Exactly one of their models has NO_HALLUCINATION.
+    """
     key = f"configurations.{item.id}.combine"
     workers: list[EngineConfig] = []
     for worker_id in item.combine:

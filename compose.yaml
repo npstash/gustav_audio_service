@@ -25,7 +25,7 @@ services:
     security_opt:
       - no-new-privileges:true
     # memswap_limit with the value of mem_limit gives the container no swap. The kernel does not move the memory of the
-    # service to swap, thus a request after an idle time does not wait for swap. DESIGN.md, section 9.2 gives the value.
+    # service to swap, thus a request after an idle time does not wait for swap.
     # i915 can still release idle GPU buffers: it checks the swap of the host. The patched OpenCL runtime handles this.
     mem_limit: 20g
     memswap_limit: 20g

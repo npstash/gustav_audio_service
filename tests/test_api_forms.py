@@ -1,4 +1,4 @@
-"""Unit tests of the form check and of the JSON bodies of the api (DESIGN, section 6.1.1)."""
+"""Unit tests of the form check and of the JSON bodies of the api."""
 
 import pytest
 

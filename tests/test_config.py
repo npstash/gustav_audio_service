@@ -135,7 +135,7 @@ def test_default_config_has_the_design_configurations() -> None:
     assert workers["parakeet-gpu"].engine == workers["parakeet-npu"].engine
     assert workers["whisper-turbo-gpu"].engine != workers["parakeet-npu"].engine
     assert all(issubclass(engine.provider, EngineProvider) for engine in config.engines.values())
-    # Only parakeet-gpu has the OpenVINO model cache off (DESIGN, section 11).
+    # Only parakeet-gpu has the OpenVINO model cache off.
     caching = {item.id: config.workers.caching(item) for item in config.worker_configurations.values()}
     assert caching == {
         "whisper-turbo-gpu": True,

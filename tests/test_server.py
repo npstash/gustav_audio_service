@@ -1,4 +1,4 @@
-"""Component tests of the start and the stop of the service (DESIGN, sections 4 and 6.1.6, "serve").
+"""Component tests of the start and the stop of the service.
 
 serve runs with the fake worker pool, the fake decoder and splitter, and a real HTTP server on a
 free port of 127.0.0.1.

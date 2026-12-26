@@ -1,4 +1,4 @@
-"""The chunk scheduler: which request gets the next chunk on a free slot (DESIGN, section 6.1.3).
+"""The chunk scheduler: which request gets the next chunk on a free slot.
 
 The scheduler has one slot for the GPU and one for the NPU. Each slot runs one chunk. A request
 runs all its chunks on the slots of its workers, one chunk at a time. A chunk of a combined

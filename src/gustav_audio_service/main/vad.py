@@ -1,4 +1,4 @@
-"""The interface of the voice activity detector, and the silences and the speech parts of its output (DESIGN, section 6.2.5).
+"""The interface of the voice activity detector, and the silences and the speech parts of its output.
 
 The splitter and the preprocessing use only this interface. OpenVinoVad of openvino_vad.py implements it with Silero
 VAD. The tests use a fake. The constants follow get_speech_timestamps and OnnxWrapper of
@@ -14,7 +14,7 @@ import numpy.typing
 
 from gustav_audio_service.shared import Audio
 
-# VAD_FRAME (DESIGN, section 12): the number of new samples in each frame of the detector at SAMPLE_RATE.
+# VAD_FRAME: the number of new samples in each frame of the detector at SAMPLE_RATE.
 FRAME_SAMPLES: int = 512
 # VAD_CONTEXT: the number of samples of the frame before that go in front of each frame at SAMPLE_RATE.
 CONTEXT_SAMPLES: int = 64

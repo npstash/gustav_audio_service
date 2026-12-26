@@ -1,6 +1,6 @@
-"""The errors of a request that the api answers with the error form (DESIGN, section 6.1.1, "Errors").
+"""The errors of a request that the api answers with the error form.
 
-Each ServiceError has the HTTP status, the `type` and the `code` of the table in DESIGN. The api
+Each ServiceError has the HTTP status, the `type` and the `code` of its answer. The api
 maps each one 1:1 to its answer. The api answers each other error with InternalServerError.
 """
 from __future__ import annotations
@@ -13,7 +13,7 @@ SERVER_ERROR: str = "server_error"
 
 
 class ServiceError(Exception):
-    """An error with an answer of section 6.1.1. param is the name of the form field, or None."""
+    """An error with an answer in the error form. param is the name of the form field, or None."""
 
     status: int = 500
     error_type: str = SERVER_ERROR

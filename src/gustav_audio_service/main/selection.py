@@ -1,4 +1,4 @@
-"""The selection: the configuration and the class of a request (DESIGN, section 6.1.2).
+"""The selection: the configuration and the class of a request.
 
 The field model gives the configuration: its ID or an alias. Each worker of the configuration
 must know the language of the request. The field priority gives the class.
@@ -184,7 +184,7 @@ class Catalog:
 
 
 def select(catalog: Catalog, model_id: str, language: str | None = None, priority: bool = True) -> Selection:
-    """Return the selection of a request (DESIGN, section 6.1.2).
+    """Return the selection of a request.
 
     The errors come in this order: the errors of model (Catalog.configuration), then a language
     that a worker of the configuration does not know (InvalidValueError).

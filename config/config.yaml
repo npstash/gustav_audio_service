@@ -1,12 +1,12 @@
 # Configuration of the audio service. It holds no secrets.
-# The comments give the name of each value. sdd/DESIGN.md, section 12, defines the names.
+# The comments give the name of each value.
 
 server:
   host: 0.0.0.0            # SERVICE_HOST: an address, or a list of addresses
   port: 38445              # SERVICE_PORT
 
 # Each engine name with its engine provider: "<module>:<class>" of a subclass of EngineProvider.
-# The provider gives the backends of the engine and its chunk limit (sdd/DESIGN.md, section 6.2.2).
+# The provider gives the backends of the engine and its chunk limit.
 engines:
   whisper:
     provider: gustav_audio_service.worker.whisper:WhisperProvider
@@ -16,7 +16,7 @@ engines:
 # A worker configuration has the engine, the model and the backend of one worker process.
 # "engine" is a key of "engines".
 # A combined configuration has only "combine".
-# "model" is a key of "models" (sdd/DESIGN.md, section 6.1.1).
+# "model" is a key of "models".
 # A worker can replace workers.runtime_layer_caching with its own "runtime_layer_caching".
 configurations:
   whisper-turbo-gpu:
@@ -31,7 +31,7 @@ configurations:
     engine: parakeet
     model: parakeet-tdt-0.6b-v3
     backend: GPU
-    # OpenVINO gives wrong encoder outputs from the OpenVINO model cache (sdd/DESIGN.md, section 11).
+    # OpenVINO gives wrong encoder outputs from the OpenVINO model cache.
     runtime_layer_caching: false
   parakeet-npu:
     engine: parakeet

@@ -1,4 +1,4 @@
-"""The voice activity detector Silero VAD v6.2 (if-less ONNX) with OpenVINO (DESIGN, section 6.2.5).
+"""The voice activity detector Silero VAD v6.2 (if-less ONNX) with OpenVINO.
 
 The module imports openvino only in load: the other modules of the main process do not load it.
 Before the import, load blocks the telemetry of openvino: it forks the main process.

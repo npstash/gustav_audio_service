@@ -1,4 +1,4 @@
-"""Changes of one chunk result: the repetition check and the merge of a combined configuration (DESIGN, section 6.1.4).
+"""Changes of one chunk result: the repetition check and the merge of a combined configuration.
 
 A token is a word of the chunk result: an item of words, or without word times a word of the
 text of a segment. The functions remove tokens from the words, the segments and the text. Each
@@ -169,7 +169,7 @@ def guard_gaps(words: Sequence[Word], duration_s: float, gap_s: float) -> list[t
 def combine_results(
     primary: ChunkResult, guard: ChunkResult, duration_s: float, rule: RepetitionRule, gap_s: float
 ) -> ChunkResult:
-    """Return the merged chunk result of a combined configuration (DESIGN, section 6.1.4, "Combined configuration").
+    """Return the merged chunk result of a combined configuration.
 
     A primary result with a repetition gives the guard result. Else the primary words whose middle
     is in a time range of at least gap_s with no guard word go away. Without the word times of

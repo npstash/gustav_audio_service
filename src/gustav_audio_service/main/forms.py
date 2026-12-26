@@ -1,4 +1,4 @@
-"""The form of a transcription request: the read of the multipart body and the check of the fields (DESIGN, section 6.1.1, "Request").
+"""The form of a transcription request: the read of the multipart body and the check of the fields.
 
 read_form reads the parts of the body with a limit of the size. parse_fields checks the text
 fields. An unknown field has no effect. A known field that is two times in the form gives 400.

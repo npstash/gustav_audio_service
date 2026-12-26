@@ -1,4 +1,4 @@
-"""Unit tests of the repetition check and of the merge of a combined configuration (DESIGN, section 6.1.4)."""
+"""Unit tests of the repetition check and of the merge of a combined configuration."""
 
 import pytest
 
@@ -12,9 +12,9 @@ from gustav_audio_service.main.chunk_results import (
 )
 from gustav_audio_service.shared import ChunkResult, Segment, Word
 
-# REPEAT_WORDS (6) and REPEAT_MAX (3) of DESIGN, section 12.
+# The defaults of REPEAT_WORDS (6) and REPEAT_MAX (3).
 RULE: RepetitionRule = RepetitionRule(6, 3)
-# GUARD_GAP (1 s) of DESIGN, section 12.
+# The default of GUARD_GAP (1 s).
 GAP_S: float = 1.0
 PHRASE: tuple[str, ...] = ("to", "jest", "bardzo", "długie", "zdanie", "testowe")
 

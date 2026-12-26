@@ -1,4 +1,4 @@
-"""The interface of the decoder and the decoded audio of one request (DESIGN, section 6.2.5).
+"""The interface of the decoder and the decoded audio of one request.
 
 The api uses only this interface. FfmpegDecoder of ffmpeg_decoder.py implements it. The decoded
 audio is a temporary file of raw float32 little-endian PCM at SAMPLE_RATE, mono, in the folder of

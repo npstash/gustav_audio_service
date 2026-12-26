@@ -1,4 +1,4 @@
-"""The worker process: one engine provider with one loaded model (DESIGN, sections 4 and 6.2.4).
+"""The worker process: one engine provider with one loaded model.
 
 The worker pool starts worker_main with the spawn start method of multiprocessing. The worker
 loads the model and sends Ready or LoadFailed. Then it transcribes one chunk for each
@@ -26,7 +26,7 @@ from gustav_audio_service.worker.messages import (
     to_worker,
 )
 
-# The subfolders of the cache folder for the compile caches (DESIGN, section 9.1).
+# The subfolders of the cache folder for the compile caches.
 OPENVINO_CACHE_FOLDER: str = "openvino_cache"
 NEO_CACHE_FOLDER: str = "neo_compiler_cache"
 # The environment variable of the compiler cache of the Intel GPU driver.

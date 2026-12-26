@@ -1,4 +1,4 @@
-"""The request list: the accepted requests, their state and the limits (DESIGN, section 6.1.3, "Request list").
+"""The request list: the accepted requests, their state and the limits.
 
 A request enters the list at once, before its decode. It leaves the list when it is done, when
 it fails and when it is cancelled. A request that decodes counts against the limits.

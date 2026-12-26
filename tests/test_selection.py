@@ -1,4 +1,4 @@
-"""Tests of the selection of DESIGN, section 6.1.2, with the default set of configurations and aliases.
+"""Tests of the selection with the default set of configurations and aliases.
 
 The other tests of the service import the configuration set and the worker values of this module.
 """
@@ -34,7 +34,7 @@ def _model(name: str, traits: tuple[str, ...], max_chunk_s: float) -> ModelSourc
     return ModelSource(name, "repo/" + name, "0" * 40, None, traits, max_chunk_s)
 
 
-# The default set of DESIGN, section 6.1.1, "Configurations", in the order of the file.
+# The default set of configurations, in the order of the file.
 CONFIGURATIONS: Mapping[str, ConfigItem] = {
     item.id: item
     for item in (
@@ -45,7 +45,7 @@ CONFIGURATIONS: Mapping[str, ConfigItem] = {
         CombinedConfig(COMBO, (A_GPU, B_NPU)),
     )
 }
-# The default aliases of DESIGN, section 6.1.1, in the order of the file.
+# The default aliases, in the order of the file.
 ALIASES: Mapping[str, str] = {"a": A_GPU, "b": B_GPU, "default": A_GPU}
 MODELS: Mapping[str, ModelSource] = {
     item.name: item

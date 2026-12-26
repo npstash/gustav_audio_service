@@ -1,4 +1,4 @@
-"""The interface of the transcription of one request, from its acceptance to its result (DESIGN, section 6.2.6).
+"""The interface of the transcription of one request, from its acceptance to its result.
 
 The api uses only this interface. ScheduledTranscriptionService of service.py implements it with
 the selection, the request list, the chunk scheduler, the decoder, the splitter, the worker
@@ -89,13 +89,13 @@ class RequestHandle(ABC):
         """Wait for the end of the request and return its transcript.
 
         Raise the error of a failed request: DecodeFailedError, RequestChunkFailedError, or
-        another error for a failure that section 6.1.1 does not name. Raise RequestCancelledError
+        another error for another failure. Raise RequestCancelledError
         after cancel. A cancellation of the call does not cancel the request: call cancel.
         """
 
     @abstractmethod
     def cancel(self) -> None:
-        """Cancel the request (DESIGN, section 6.1.1, "Cancellation"). A done or failed request does not change.
+        """Cancel the request. A done or failed request does not change.
 
         The request leaves the request list at once. Its chunks that did not start do not run.
         A chunk that runs is not stopped, and its result is ignored.

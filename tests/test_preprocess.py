@@ -1,4 +1,4 @@
-"""Unit tests of the preprocessing of a chunk: the speech parts, the joined audio and the time map (DESIGN, section 6.1.4)."""
+"""Unit tests of the preprocessing of a chunk: the speech parts, the joined audio and the time map."""
 
 import numpy
 import pytest

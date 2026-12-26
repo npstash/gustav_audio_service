@@ -1,4 +1,4 @@
-"""The load of an engine provider from its reference in the configuration file (DESIGN, section 5.2).
+"""The load of an engine provider from its reference in the configuration file.
 
 The section engines of the configuration file gives the provider of each engine name. The code
 uses no engine name.

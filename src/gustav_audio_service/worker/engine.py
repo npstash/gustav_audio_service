@@ -1,4 +1,4 @@
-"""The interface of an engine provider (DESIGN, section 6.2.2).
+"""The interface of an engine provider.
 
 An engine provider is one speech engine on one backend. The worker process makes one provider,
 loads its model one time and transcribes one chunk at a time.

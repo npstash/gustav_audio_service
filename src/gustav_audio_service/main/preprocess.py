@@ -1,4 +1,4 @@
-"""The preprocessing of a chunk: only its speech parts go to the worker (DESIGN, section 6.1.4, "Preprocessing").
+"""The preprocessing of a chunk: only its speech parts go to the worker.
 
 chunk_speech gives the speech parts of a chunk with the margin. join puts them one after the
 other with no gap, and gives the time map. The time map changes the times of the chunk result of

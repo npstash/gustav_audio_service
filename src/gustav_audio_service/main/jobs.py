@@ -1,4 +1,4 @@
-"""The job store: the jobs and their results, in memory (DESIGN, section 6.1.1, "Jobs").
+"""The job store: the jobs and their results, in memory.
 
 A job holds the request handle of the transcription. A task of each job waits for the end of the
 request. It then keeps the job for JOB_RESULT_TTL and removes it. A restart of the service loses

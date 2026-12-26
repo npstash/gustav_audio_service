@@ -1,7 +1,7 @@
-"""Tests of the request list, the chunk scheduler and the transcription of a request (DESIGN, section 6.1.3).
+"""Tests of the request list, the chunk scheduler and the transcription of a request.
 
 The tests use the fake worker pool of fake_worker_pool.py, and the fake decoder, splitter and
-clock of fake_pipeline.py. The configurations are the default set of DESIGN of test_selection.py:
+clock of fake_pipeline.py. The configurations are the default set of test_selection.py:
 four workers and the aliases. A request of a test is a normal request, unless the test asks for
 priority. A chunk ends only when the test ends it.
 """
@@ -48,11 +48,11 @@ from test_selection import (
 )
 
 GRACE_S: float = 60.0
-# REPEAT_WORDS and REPEAT_MAX of the tests: the defaults of DESIGN.
+# REPEAT_WORDS and REPEAT_MAX of the tests: the defaults.
 REPETITION: RepetitionRule = RepetitionRule(6, 3)
 # GUARD_GAP of the tests, in seconds: less than the length of one chunk of the fake decoder (10 ms).
 GUARD_GAP_S: float = 0.004
-# PREPROCESS_MARGIN of the tests: the default of DESIGN.
+# PREPROCESS_MARGIN of the tests: the default.
 MARGIN_S: float = 0.2
 # The time limit of each test: a request that does not end fails the test and does not stop the run.
 TEST_TIMEOUT_S: float = 10.0

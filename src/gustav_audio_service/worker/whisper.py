@@ -1,4 +1,4 @@
-"""The engine provider whisper: OpenVINO GenAI WhisperPipeline (DESIGN, section 5.2).
+"""The engine provider whisper: OpenVINO GenAI WhisperPipeline.
 
 The module imports openvino_genai only in load. The conversion of a result uses the protocols
 below; the types of openvino_genai satisfy them, and mypy checks this in load and transcribe.

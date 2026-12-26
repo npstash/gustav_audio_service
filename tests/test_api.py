@@ -1,4 +1,4 @@
-"""Component tests of the HTTP API (DESIGN, section 6.1.1) with the test client of aiohttp.
+"""Component tests of the HTTP API with the test client of aiohttp.
 
 The api runs over the transcription service with the fake worker pool, the fake decoder, the
 fake splitter and a fake clock. The upload of a request is the text "<tag> <chunks>" of

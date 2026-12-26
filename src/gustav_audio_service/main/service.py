@@ -1,4 +1,4 @@
-"""The transcription of one request from its acceptance to its result (DESIGN, sections 6.1.3 and 6.2.6).
+"""The transcription of one request from its acceptance to its result.
 
 submit selects the configuration and adds the request to the request list. A task of the
 request decodes and splits the audio. The chunk scheduler then gives each free slot a chunk.
@@ -335,7 +335,7 @@ class ScheduledTranscriptionService(TranscriptionService):
         self._dispatch()
 
     async def _transcribe(self, request: Request, chunk: Chunk, audio: Audio) -> ChunkResult:
-        """Return the chunk result of the audio of one chunk (DESIGN, section 6.1.4).
+        """Return the chunk result of the audio of one chunk.
 
         With the preprocessing, the workers get the joined speech parts of the chunk, and the time
         map changes the times of their results back to times of the chunk. A worker configuration

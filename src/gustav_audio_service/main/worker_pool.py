@@ -1,4 +1,4 @@
-"""The interface of the worker pool (DESIGN, section 6.2.3).
+"""The interface of the worker pool.
 
 The chunk scheduler and the api use only this interface. ProcessWorkerPool of process_pool.py
 implements it.

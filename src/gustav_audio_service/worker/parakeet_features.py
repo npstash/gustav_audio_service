@@ -1,4 +1,4 @@
-"""The mel features of the NeMo preprocessor of Parakeet, with NumPy (DESIGN, section 5.2).
+"""The mel features of the NeMo preprocessor of Parakeet, with NumPy.
 
 The module imports no inference library. The calculation uses one CPU thread: the FFT of NumPy
 and einsum do not use the threads of BLAS.
