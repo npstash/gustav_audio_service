@@ -4,7 +4,6 @@
 
 ## 1. Goal and context
 
-- **Problem:** Several clients need the text of speech. One GPU and one NPU serve all their requests.
 - **Vision:** The audio service changes speech to text for several clients. A client sends audio and gets the transcript. On request, the service also tells who spoke.
 
 ## 4. Scope
