@@ -23,22 +23,17 @@ None.
 | DESIGN 6.1.1: Configurations | Main process | — | `src/gustav_audio_service/config.py` |
 | DESIGN 6.1.1: Configurations | Main process | — | `config/config.yaml` |
 | DESIGN 6.1.2 | Main process | selection | `src/gustav_audio_service/main/selection.py` |
-| DESIGN 6.1.3: Request list | Main process | request list | `src/gustav_audio_service/main/requests.py` |
-| DESIGN 6.1.3: Memory | Main process | request list | `src/gustav_audio_service/main/requests.py` |
-| DESIGN 6.1.3: Memory | Main process | transcription | `src/gustav_audio_service/main/service.py` |
-| DESIGN 6.1.3: Slots | Main process | chunk scheduler | `src/gustav_audio_service/main/scheduler.py` |
-| DESIGN 6.1.3: Ready requests | Main process | transcription | `src/gustav_audio_service/main/service.py` |
-| DESIGN 6.1.3: Rules | Main process | chunk scheduler | `src/gustav_audio_service/main/scheduler.py` |
+| DESIGN 6.1.3 | Main process | request list | `src/gustav_audio_service/main/requests.py` |
+| DESIGN 6.1.3 | Main process | chunk scheduler | `src/gustav_audio_service/main/scheduler.py` |
+| DESIGN 6.1.3 | Main process | transcription | `src/gustav_audio_service/main/service.py` |
 | DESIGN 6.1.4: Decode | Main process | decoder | `src/gustav_audio_service/main/ffmpeg_decoder.py` |
 | DESIGN 6.1.4: Split | Main process | splitter | `src/gustav_audio_service/main/splitter.py` |
 | DESIGN 6.1.4: Split | Main process | voice activity detector | `src/gustav_audio_service/main/vad.py` |
 | DESIGN 6.1.4: Split | Main process | voice activity detector | `src/gustav_audio_service/main/openvino_vad.py` |
 | DESIGN 6.1.4: Preprocessing | Main process | preprocessing | `src/gustav_audio_service/main/preprocess.py` |
 | DESIGN 6.1.4: Preprocessing | Main process | transcription | `src/gustav_audio_service/main/service.py` |
-| DESIGN 6.1.4: Repetition check | Main process | chunk results | `src/gustav_audio_service/main/chunk_results.py` |
-| DESIGN 6.1.4: Combined configuration | Main process | chunk results | `src/gustav_audio_service/main/chunk_results.py` |
-| DESIGN 6.1.4: Merge | Main process | merger | `src/gustav_audio_service/main/merger.py` |
-| DESIGN 6.1.4: Language | Main process | merger | `src/gustav_audio_service/main/merger.py` |
+| DESIGN 6.1.4 | Main process | chunk results | `src/gustav_audio_service/main/chunk_results.py` |
+| DESIGN 6.1.4 | Main process | merger | `src/gustav_audio_service/main/merger.py` |
 | DESIGN 6.1.5 | Main process | speakers | TRACE-OI-01 |
 | DESIGN 6.1.5 | Main process | persona client | TRACE-OI-01 |
 | DESIGN 6.1.6 | Main process | — | `src/gustav_audio_service/__main__.py` |
@@ -67,16 +62,13 @@ None.
 | DESIGN 6.2.5: Voice activity detector | Main process | voice activity detector | `src/gustav_audio_service/main/openvino_vad.py` |
 | DESIGN 6.2.5: Merger | Main process | merger | `src/gustav_audio_service/main/merger.py` |
 | DESIGN 6.2.5: Use by the request owner | Main process | transcription | `src/gustav_audio_service/main/service.py` |
-| DESIGN 6.2.6: Transcription service | Main process | transcription | `src/gustav_audio_service/main/transcription.py` |
-| DESIGN 6.2.6: Transcription service | Main process | transcription | `src/gustav_audio_service/main/service.py` |
-| DESIGN 6.2.6: Request handle | Main process | transcription | `src/gustav_audio_service/main/transcription.py` |
-| DESIGN 6.2.6: Request handle | Main process | transcription | `src/gustav_audio_service/main/service.py` |
+| DESIGN 6.2.6 | Main process | transcription | `src/gustav_audio_service/main/transcription.py` |
+| DESIGN 6.2.6 | Main process | transcription | `src/gustav_audio_service/main/service.py` |
 | DESIGN 6.2.6: Errors | Main process | — | `src/gustav_audio_service/main/errors.py` |
 | DESIGN 6.2.6: Selection | Main process | selection | `src/gustav_audio_service/main/selection.py` |
 | DESIGN 6.2.6: Request list | Main process | request list | `src/gustav_audio_service/main/requests.py` |
 | DESIGN 6.2.6: Chunk scheduler | Main process | chunk scheduler | `src/gustav_audio_service/main/scheduler.py` |
 | DESIGN 6.2.6: Chunk scheduler | Main process | chunk scheduler | `src/gustav_audio_service/main/clock.py` |
-| DESIGN 6.2.6: Chunks | Main process | transcription | `src/gustav_audio_service/main/service.py` |
 | DESIGN 8.1 | Main process | request list | `src/gustav_audio_service/main/requests.py` |
 | DESIGN 8.1 | Main process | chunk scheduler | `src/gustav_audio_service/main/scheduler.py` |
 | DESIGN 8.1 | Main process | job store | `src/gustav_audio_service/main/jobs.py` |

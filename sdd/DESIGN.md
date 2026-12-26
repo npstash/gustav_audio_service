@@ -155,17 +155,12 @@ flowchart TD
     - The construction sets `word_timestamps`. With the OpenVINO model cache on, it also sets the OpenVINO property `CACHE_DIR` (section 6.2.2).
     - Each call sets `return_timestamps`, `word_timestamps` and the task `transcribe`. A request language goes as the token `<|xx|>`.
     - Each call uses greedy decoding: the default of the pipeline.
-    - The provider removes the white space at the start and the end of each text and word.
-    - It limits each time to the chunk. A segment with an end before its start ends at the end of the chunk.
-    - A result with no segments gives one segment for the full chunk, if its text is not empty.
-    - The language of the chunk result is the detected language, else the request language.
+    - The chunk result: section 6.2.2.
   - **parakeet:** Parakeet TDT 0.6b v3 with OpenVINO. The model is the fp32 ONNX export of `istupakov/parakeet-tdt-0.6b-v3-onnx`: an encoder, a decoder with the joint network, and the vocabulary. OpenVINO reads the ONNX files at the load. The service converts no model.
     - **Features.** The provider computes the 128 mel features of the NeMo preprocessor with NumPy, on one CPU thread: pre-emphasis 0.97, a reflection of 256 samples at each end of the chunk (a chunk of one sample gets copies of that sample), a symmetric Hann window of 400 samples in an FFT of 512, a step of 160 samples, a Slaney mel filterbank, the log with the guard 2⁻²⁴, and a normalization of each feature over the frames of the chunk. Thus a chunk of N samples has N // 160 + 1 frames.
     - **Encoder.** The encoder has one static input of PARAKEET_WINDOW (30 s), 3001 frames, on the GPU and on the NPU. The provider pads the features of a chunk with zeros and gives the true frame count. A chunk with more than 3001 frames is a failed chunk. PARAKEET_WINDOW is the chunk limit of the provider (section 6.2.2). One encoder frame is PARAKEET_FRAME (80 ms) of audio.
     - **Decoder.** The decoder with the joint network runs on the backend of the encoder. The provider runs the greedy decode of the token-and-duration transducer (TDT): for each step, the joint network gives a token or blank and a duration of 0 to 4 encoder frames. The provider keeps each token with its frame. At most PARAKEET_MAX_SYMBOLS (10) tokens follow each other with no duration.
-    - **Words.** The provider removes each special token of the vocabulary, e.g. `<unk>` or `<|pl|>`: a token that starts with `<` and ends with `>`. A word starts at a token that starts with `▁`. Its start is the frame of its first token. Its end is the frame of its last token plus the duration of that token, at least one frame. The provider limits each time to the chunk.
-    - **Segments.** A segment ends after a word that ends with `.`, `?` or `!`, and at the end of the chunk. Its start and its end are the times of its first and its last word. Its text is its words, separated by one space.
-    - **Language.** The model detects no language. The language of the chunk result is the request language, else none. The provider ignores the prompt.
+    - The words, the segments and the language of the chunk result: section 6.2.2.
 
 ## 6. Interfaces
 
@@ -563,6 +558,19 @@ A chunk result has these fields. All times are in seconds from the start of the 
 | `language` | The detected or forced language, or none. |
 | `segments` | A list. Each segment has `start`, `end` and `text`. |
 | `words` | A list, or none. Each word has `start`, `end` and `word`. |
+
+The chunk result of the whisper provider:
+
+- The provider removes the white space at the start and the end of each text and word.
+- It limits each time to the chunk. A segment with an end before its start ends at the end of the chunk.
+- A result with no segments gives one segment for the full chunk, if its text is not empty.
+- The language of the chunk result is the detected language, else the request language.
+
+The chunk result of the parakeet provider (the tokens and their frames: section 5.2):
+
+- The provider removes each special token of the vocabulary, e.g. `<unk>` or `<|pl|>`: a token that starts with `<` and ends with `>`. A word starts at a token that starts with `▁`. Its start is the frame of its first token. Its end is the frame of its last token plus the duration of that token, at least one frame. The provider limits each time to the chunk.
+- A segment ends after a word that ends with `.`, `?` or `!`, and at the end of the chunk. Its start and its end are the times of its first and its last word. Its text is its words, separated by one space.
+- The model detects no language. The language of the chunk result is the request language, else none. The provider ignores the prompt.
 
 #### 6.2.3 Worker pool
 
