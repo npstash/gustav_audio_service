@@ -1,6 +1,8 @@
 # Architecture Decision Log (ADL)
 
-The log of the decisions that change the design. Write one line for each decision. The AI agent adds the lines.
+**SDD template version:** 2
+
+## Log
 
 The commit ID of each entry below is the last commit of voice_code at the time of the decision. This repository did not exist then.
 

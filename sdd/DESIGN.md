@@ -1,24 +1,29 @@
 # Design — Audio service
 
-This project uses the service variant of the SDD process. Section 6 defines the required behaviour of the service.
+**SDD template version:** 2
 
-Not implemented: the speakers (section 6.1.5; [#1](https://github.com/npstash/gustav_audio_service/issues/1), [#2](https://github.com/npstash/gustav_audio_service/issues/2), [#3](https://github.com/npstash/gustav_audio_service/issues/3)). The open work is in the [GitHub issues](https://github.com/npstash/gustav_audio_service/issues). [ADR-20261115-service_split](https://github.com/npstash/gustav_voice_code/blob/main/sdd/adr/ADR-20261115-service_split.md) of gustav_voice_code describes the use of this service by gustav_voice_code.
+## 1. Constraints
 
-## 1. Overview
+### 1.1 Design constraints
 
-The audio service changes speech to text for several clients. A client sends audio and gets the transcript. On request, the service also tells who spoke. The service shares one GPU and one NPU between all requests.
+- **DC-01** — The target host has one Intel GPU and one Intel NPU. No engine runs on the CPU.
+- **DC-02** — The GPU runs one chunk at a time. The NPU runs one chunk at a time.
+- **DC-03** — Whisper runs only on the GPU. Parakeet runs on the GPU and on the NPU.
+- **DC-04** — Only the target host and the containers in the Docker network `gustav` can reach the service.
 
-## 2. Architectural drivers
+### 1.2 Constraint map
 
-- Functional requirements: none. This project has no SRS.
-- Quality attributes: none defined. This project has no QAS.
-- Constraints:
-  - Target host: one Intel GPU and one Intel NPU. No engine runs on the CPU.
-  - The GPU runs one chunk at a time. The NPU runs one chunk at a time.
-  - Whisper runs only on the GPU. Parakeet runs on the GPU and on the NPU. Each engine provider declares its backends (section 6.2.2).
-  - The service has no TLS and no authentication. Only the target host and the containers in the Docker network `gustav` can reach it.
-  - The service needs no mounted media folder. A client uploads its audio.
-  - The real speaker provider is out of scope. This design defines its interface.
+| Constraint | DESIGN items |
+| --- | --- |
+| C-01 | 6.1.1, 9.1 |
+| DC-01 | 5.2, 6.1.3, 9.1, 9.2 |
+| DC-02 | 6.1.3, 6.2.3 |
+| DC-03 | 6.1.1, 6.2.2, 8.2 |
+| DC-04 | 9.1 |
+
+## 2. Architecture choices
+
+None.
 
 ## 3. System context (C4 level 1)
 
@@ -26,7 +31,7 @@ System boundary: the audio service. Persona DB is a separate project.
 
 ```mermaid
 flowchart TD
-    C1[Voice client of gustav_voice_code<br/><i>client</i>] -->|audio in, transcript out; HTTP| S[Audio service<br/><i>this system</i>]
+    C1[Voice client<br/><i>client of gustav_voice_code</i>] -->|audio in, transcript out; HTTP| S[Audio service<br/><i>this system</i>]
     C2[RAG client<br/><i>client, future</i>] -->|recordings in, transcripts out; HTTP| S
     S -->|fingerprint in, identity out; HTTP| P[Persona DB<br/><i>external system</i>]
     S -->|model download, HTTPS| H[Hugging Face<br/><i>external system</i>]
@@ -43,21 +48,28 @@ One Docker container with several processes.
 
 ```mermaid
 flowchart TD
-    C[Client] -->|HTTP, OpenAI transcription API| M
-    subgraph S[Audio service container]
-        M[Main process<br/><i>Python, aiohttp, OpenVINO</i><br/>API, decode, split, preprocessing,<br/>scheduling, repetition check, merge] -->|chunks and results, pipes| W1[Worker: Whisper turbo, GPU]
-        M --> W2[Worker: Whisper large-v3, GPU]
-        M --> W3[Worker: Parakeet, GPU]
-        M --> W4[Worker: Parakeet, NPU]
+    C1[Voice client] -->|HTTP, OpenAI transcription API| M
+    C2[RAG client] -->|HTTP, OpenAI transcription API| M
+    subgraph S[Audio service]
+        M[Main process<br/><i>Python, aiohttp, OpenVINO</i><br/>API, decode, split, preprocessing,<br/>scheduling, repetition check, merge] -->|chunks and results, pipes| W1[Worker<br/><i>Whisper turbo, GPU</i>]
+        M --> W2[Worker<br/><i>Whisper large-v3, GPU</i>]
+        M --> W3[Worker<br/><i>Parakeet, GPU</i>]
+        M --> W4[Worker<br/><i>Parakeet, NPU</i>]
         M -->|temporary input file| F[ffmpeg<br/><i>one process for each decode</i>]
-        MD[(Models folder)]
-        T[(Temporary audio files)]
+        M -->|downloaded models in, model of the voice activity detector out; files| MD[(Models folder)]
+        W1 -->|model, files| MD
+        W2 -->|model, files| MD
+        W3 -->|model, files| MD
+        W4 -->|model, files| MD
+        M -->|upload in, decoded audio in and out; files| T[(Temporary audio files)]
+        F -->|upload out, decoded audio in; files| T
     end
     M -->|HTTP| P[Persona DB]
+    M -->|model download, HTTPS| H[Hugging Face]
 ```
 
-- **Main process:** the API, the decode, the voice activity detector, the split into chunks, the preprocessing of each chunk, the request list, the chunk scheduler, the repetition check, the merge of the two chunk results of a combined configuration, the merge of the chunk results, the speaker step. Section 5.1 describes its components.
-- **Worker:** one process for each worker configuration (section 6.1.1). It holds one loaded model and transcribes one chunk at a time.
+- **Main process:** Python; its code is the package `gustav_audio_service` in `src/`, without the folder `worker/`. The API, the decode, the voice activity detector, the split into chunks, the preprocessing of each chunk, the request list, the chunk scheduler, the repetition check, the merge of the two chunk results of a combined configuration, the merge of the chunk results, the speaker step. Section 5.1 describes its components.
+- **Worker:** Python; its code is the folder `worker/` of the package `gustav_audio_service` in `src/`. One process for each worker configuration (section 6.1.1). It holds one loaded model and transcribes one chunk at a time.
 - **ffmpeg:** changes an upload to 16 kHz mono PCM.
 - **Models folder:** the downloaded models. It is in the cache folder, a host folder that also holds the compile caches (section 9.1).
 - **Temporary audio files:** the decoded audio of each request, in a `tmpfs` of the container.
@@ -106,7 +118,7 @@ flowchart TD
 - **decoder:** runs ffmpeg and writes the decoded audio to a temporary file.
 - **splitter:** cuts the audio into chunks (section 6.1.4).
 - **voice activity detector:** the speech probabilities of audio, for the splitter and the preprocessing (section 6.2.5).
-- **preprocessing:** finds the speech parts of each chunk, joins them for the workers, and maps the times of each chunk result back to the chunk (section 6.1.4, flow in section 7.3).
+- **preprocessing:** finds the speech parts of each chunk, joins them for the workers, and maps the times of each chunk result back to the chunk (section 6.1.4, KF-03).
 - **chunk results:** the repetition check of a chunk result, and the merge of the two chunk results of a combined configuration into one chunk result (section 6.1.4).
 - **request list:** holds the accepted requests and applies the limits.
 - **chunk scheduler:** decides which request gets its next chunk on a free slot (section 6.1.3).
@@ -178,7 +190,7 @@ The body is `multipart/form-data`. Other content types give `400` `invalid_value
 - The service changes `language` to lowercase. Each worker of the configuration must know the language (section 6.1.2). The engine provider of the worker gives its languages (section 6.2.2).
 - A text field is at most MAX_FIELD (64 KiB). A longer field gives `400` `invalid_value`.
 - The body is at most MAX_UPLOAD (300 MB) and FORM_OVERHEAD (1 MiB). One MB of MAX_UPLOAD is 1 048 576 bytes.
-- The service accepts each value of `speakers`. The result has no speaker fields: the speakers are not implemented ([#1](https://github.com/npstash/gustav_audio_service/issues/1)).
+- The service accepts each value of `speakers`. The result has no speaker fields: the speakers are not implemented (DESIGN-OI-22).
 
 A function that the worker of the request does not support is not an error. The result says that it was not possible. A `prompt` for a worker with no `prompt` capability has no effect. If the worker of the request, or the primary of a combined configuration, has no `prompt` capability, the result gets a warning with the code `prompt_ignored`. A guard without the capability gives no warning: the text comes from the primary.
 
@@ -340,7 +352,7 @@ The selection gives each request its configuration and its class.
 - Two decodes can run at a time, e.g. a WAV upload beside ffmpeg. Thus the service checks the limit again after each decode.
 - A request frees its memory when it leaves the request list.
 
-**Slots.** The scheduler has two slots: the GPU and the NPU. Each slot runs one chunk. A chunk that runs is never stopped. A request runs all its chunks on the slot of its worker, one chunk at a time. Thus its chunk results arrive in the order of the audio.
+**Slots.** The scheduler has two slots: the GPU and the NPU. Each slot runs one chunk (DC-02). A chunk that runs is never stopped. A request runs all its chunks on the slot of its worker, one chunk at a time. Thus its chunk results arrive in the order of the audio.
 
 - A chunk of a combined request runs on both slots at the same time: the primary on its slot, the guard on its slot. It starts only when both slots are free. The chunk ends when both results are there. A failure of one of the two chunks fails the request at this end.
 
@@ -383,7 +395,7 @@ Result of the rules: a voice command waits for at most one chunk of a normal req
   - The window of a chunk after a cut with an overlap starts at the start of that chunk, with its overlap.
 - If there is no silence in the window, the splitter cuts at the maximum length. The next chunk then starts OVERLAP (4 s) before the cut.
 
-**Preprocessing.** With `audio_preprocessing` `true`, each worker gets only the speech parts of each chunk. Section 7.3 shows the flow.
+**Preprocessing.** With `audio_preprocessing` `true`, each worker gets only the speech parts of each chunk. KF-03 shows the flow.
 
 - The voice activity detector gives the speech probabilities of the chunk. The splitter gives them for audio that it split. Else the service runs the detector on the chunk, in a thread.
 - The service finds the speech parts of each chunk after the split. The request is ready after this step.
@@ -496,7 +508,7 @@ The configuration value SPEAKER_PROVIDER (`none`) selects it. The interface has 
 | fingerprint | Audio | One fingerprint and the ID of its model |
 | diarize | Audio | A list of turns (start, end, speaker label) and one fingerprint for each speaker |
 
-The provider `none` answers `not_possible` to both. The real provider is open (section 11).
+The provider `none` answers `not_possible` to both. The real provider is open (DESIGN-OI-01).
 
 #### 6.2.2 Engine provider
 
@@ -769,13 +781,15 @@ The transcription asks the scheduler after each change: a request is ready, a ch
 
 ## 7. Key flows
 
-### 7.1 Voice command
+### KF-01 — Voice command
+
+- **Story, requirements or operations:** `POST /v1/audio/transcriptions`
 
 ```mermaid
 sequenceDiagram
     participant C as Voice client
     participant M as Main process
-    participant W as Worker (GPU)
+    participant W as Worker
     C->>M: POST /v1/audio/transcriptions (WAV, model)
     M->>M: selection: priority (default), one chunk
     M->>W: chunk (after a chunk that runs, if any)
@@ -784,20 +798,26 @@ sequenceDiagram
     M->>M: start PRIORITY_GRACE
 ```
 
-### 7.2 Long recording as a job
+### KF-02 — Long recording as a job
+
+- **Story, requirements or operations:** `POST /v1/audio/jobs`, `GET /v1/audio/jobs/{id}`
 
 ```mermaid
 sequenceDiagram
     participant C as RAG client
     participant M as Main process
+    participant T as Temporary audio files
     participant F as ffmpeg
     participant W as Worker
     C->>M: POST /v1/audio/jobs (file, model, priority=false)
     M-->>C: 202 job ID
+    M->>T: upload as a temporary input file
     M->>F: decode
-    F-->>M: PCM in a temporary file
+    F->>T: read the input file, write the PCM
+    F-->>M: exit code
     M->>M: split at silences
     loop each chunk, when the scheduler gives the slot
+        M->>T: read the audio of the chunk
         M->>W: chunk
         W-->>M: text
     end
@@ -806,9 +826,9 @@ sequenceDiagram
     M-->>C: done, result
 ```
 
-### 7.3 Preprocessing of a chunk
+### KF-03 — Preprocessing of a chunk
 
-The flow for a request with `audio_preprocessing` `true` (section 6.1.4, "Preprocessing").
+- **Story, requirements or operations:** `POST /v1/audio/transcriptions`, `POST /v1/audio/jobs`
 
 ```mermaid
 sequenceDiagram
@@ -846,6 +866,58 @@ sequenceDiagram
         end
     end
     T->>T: merger: the transcript
+```
+
+### KF-04 — Start of the service
+
+- **Story, requirements or operations:** `python -m gustav_audio_service [--config FILE] serve`
+
+```mermaid
+sequenceDiagram
+    participant M as Main process
+    participant H as Hugging Face
+    participant D as Models folder
+    participant W as Worker
+    loop each model of the configuration
+        M->>D: is the model present?
+        opt the model is not present
+            M->>H: download the model at its revision
+            H-->>M: the files of the model
+            M->>D: the files of the model
+        end
+    end
+    M->>D: read the model of the voice activity detector
+    loop each worker configuration, one after the other
+        M->>W: start the process
+        W->>D: read the model
+        W-->>M: Ready
+    end
+    M->>M: open the HTTP server
+```
+
+### KF-05 — Speakers of a recording
+
+- **Story, requirements or operations:** `POST /v1/audio/transcriptions`, `POST /v1/audio/jobs`
+
+The flow for `speakers` `identify` (section 6.1.5). The speakers are not implemented (DESIGN-OI-22).
+
+```mermaid
+sequenceDiagram
+    participant C as RAG client
+    participant M as Main process
+    participant P as Persona DB
+    C->>M: POST /v1/audio/transcriptions (file, model, speakers=identify)
+    M->>M: transcript
+    M->>M: speaker provider: one fingerprint for the whole audio
+    M->>P: POST /identify (fingerprint, model ID)
+    alt a match
+        P-->>M: identity, metadata, score
+        M->>P: the audio of the speaker as a new sample of the identity
+    else no match
+        P-->>M: no match
+        M->>P: new identity with the fingerprint and the audio of the speaker
+    end
+    M-->>C: transcript with the speaker
 ```
 
 ## 8. Data model
@@ -907,7 +979,7 @@ A key that is not known, a missing key or a value of the wrong type stops the se
 
 ### 9.1 Container
 
-- One Docker container `gustav_audio_service` on the target host, in the Docker network `gustav`. The container publishes no port. The service listens on each address of SERVICE_HOST (`0.0.0.0`: each address of the container), port SERVICE_PORT (38445). Each container in the network `gustav` can use the service as `gustav_audio_service:38445`.
+- One Docker container `gustav_audio_service` on the target host, in the Docker network `gustav`. The container publishes no port. The service listens on each address of SERVICE_HOST (`0.0.0.0`: each address of the container), port SERVICE_PORT (38445). Each container in the network `gustav` can use the service as `gustav_audio_service:38445` (DC-04).
 - The base image is `ubuntu:26.04`, by tag. The release workflow pulls the tag and builds from its digest; the label `gustav.base.image` holds the tag with the digest. Each build upgrades the apt packages from the live Ubuntu archive. Python 3.14, ffmpeg and the Level Zero runtime of the GPU come from the distribution.
 - The OpenCL runtime of the GPU is `intel-opencl-icd` of the release `26.05.37020.3-ulls-residency-fix-1` of `npstash/compute-runtime-ulls-residency-fix`. The build checks its SHA-256 and holds the package.
   - It is the package of the distribution with one patch. The patch prevents a GPU hang after i915 releases idle GPU buffers.
@@ -929,7 +1001,7 @@ A key that is not known, a missing key or a value of the wrong type stops the se
 - The cache folder is the parent folder of the models folder. It holds two compile caches.
 - The OpenVINO model cache: a worker with RUNTIME_LAYER_CACHING (true) sets the OpenVINO property `CACHE_DIR` to `openvino_cache/` of the cache folder. A worker with the value `false` gives no `CACHE_DIR` and makes no `openvino_cache/` (section 6.2.2).
 - The compiler cache of the GPU driver: each worker sets `NEO_CACHE_DIR` to `neo_compiler_cache/` of the cache folder, if the variable is not set. RUNTIME_LAYER_CACHING has no effect on it.
-- In the default configuration file, `parakeet-gpu` has the OpenVINO model cache off (section 11).
+- In the default configuration file, `parakeet-gpu` has the OpenVINO model cache off (DESIGN-OI-21).
 - The compile cache of a Whisper model on the GPU is about the size of its weights. Thus the cache folder needs about two times the size of the models.
 - The main process writes one log line for each request to the standard output: the method, the path, the status (or `cancelled`) and the time. The line has no audio and no transcript text. The level is INFO.
 - The image holds only the files of the repository at the release tag. A restart of the container does not update the code. A new release and `deploy.sh` of the deployment project do.
@@ -987,7 +1059,7 @@ The cache folder holds no data for a backup. The service downloads the models ag
 
 ### 9.2 Memory
 
-Measured on the target host (section 2) with the default set, one process for each configuration, idle after the load:
+Measured on the target host (section 9.1) with the default set, one process for each configuration, idle after the load:
 
 | Part | Memory |
 | --- | --- |
@@ -1015,33 +1087,29 @@ The limit comes from these parts:
 - A stress test with 8 requests of 1.9 h each gave a maximum of 17.9 GiB, with no out-of-memory event at limits of 20, 22 and 24 GiB. The decoded audio used about 220 MiB for each hour.
 - The kernel can reclaim the file cache. It uses the rest of the limit.
 
-## 10. Architecture decisions
+## 10. Open issues
 
-The decisions are in [ADL.md](ADL.md). The ADRs are in [adr/](adr/).
-
-## 11. Open issues
-
-- **MISSING:** the real speaker provider, and how the scheduler plans its work on the GPU or the NPU ([#3](https://github.com/npstash/gustav_audio_service/issues/3)).
-- Not measured: the hysteresis of the voice activity detector with noise ([#4](https://github.com/npstash/gustav_audio_service/issues/4)).
-- The decoder holds the upload and, on the WAV fast path, its samples in memory during the decode.
-- A cancelled `split` does not stop the voice activity detector. Its thread runs to the end of the audio ([#5](https://github.com/npstash/gustav_audio_service/issues/5)).
-- Whisper large-v3 returned Croatian and wrong text for one 5.6 s Polish clip. Whisper turbo was correct.
-- Not measured: the error rate of Parakeet for Polish on a large set ([#8](https://github.com/npstash/gustav_audio_service/issues/8)).
-- Not measured: Whisper and Parakeet with noise or silence ([#9](https://github.com/npstash/gustav_audio_service/issues/9)).
-- Not measured: the merge after a cut with an overlap ([#10](https://github.com/npstash/gustav_audio_service/issues/10)).
-- Not measured: the power use of the NPU against the GPU ([#11](https://github.com/npstash/gustav_audio_service/issues/11)).
-- Not measured: the accuracy of the fp32 Parakeet model on the NPU against the GPU on a large set. Two clips gave the same text and the same word times ([#12](https://github.com/npstash/gustav_audio_service/issues/12)).
-- Not verified: `WhisperPipeline` with `word_timestamps` and `CACHE_DIR` in one construction on the target host. The test with the mark `target` checks it ([#13](https://github.com/npstash/gustav_audio_service/issues/13)).
-- Not verified: the `tmpfs` at `HOME/.cache` with the bind mount of the cache folder below it ([#14](https://github.com/npstash/gustav_audio_service/issues/14)).
-- A load has no time limit. A worker that does not end its load stops the start of the service ([#7](https://github.com/npstash/gustav_audio_service/issues/7)).
-- Not verified: the key `lang_to_id` in `generation_config.json` of the OpenVINO Whisper models of the configuration. Without it, the service uses the fixed list of Whisper large-v3 ([#15](https://github.com/npstash/gustav_audio_service/issues/15)).
-- The api holds each upload in memory until the decode. MAX_REQUEST_MEMORY counts only the uploads of the request list. Not counted: the uploads that the api reads, before the request list accepts them, each up to MAX_UPLOAD.
-- Not measured: the memory of the container with MAX_REQUEST_MEMORY full ([#23](https://github.com/npstash/gustav_audio_service/issues/23)).
-- A cancellation of the event loop during a split does not close the decoded audio of that request ([#6](https://github.com/npstash/gustav_audio_service/issues/6)).
-- The patched OpenCL runtime of the GPU (section 9.1) gets no updates of the distribution ([#18](https://github.com/npstash/gustav_audio_service/issues/18)).
-- The Level Zero runtime of the GPU in the image has no patch. The workers do not load it.
-- Not tested: the patched OpenCL runtime with more than one GPU context in one process ([#24](https://github.com/npstash/gustav_audio_service/issues/24)).
-- OpenVINO 2026.4.1 on the GPU of the target host gives wrong outputs for the Parakeet encoder from the OpenVINO model cache ([#16](https://github.com/npstash/gustav_audio_service/issues/16)).
+- **DESIGN-OI-01** — Not known: the real speaker provider, and how the scheduler plans its work on the GPU or the NPU ([#3](https://github.com/npstash/gustav_audio_service/issues/3)).
+- **DESIGN-OI-02** — Not measured: the hysteresis of the voice activity detector with noise ([#4](https://github.com/npstash/gustav_audio_service/issues/4)).
+- **DESIGN-OI-03** — The decoder holds the upload and, on the WAV fast path, its samples in memory during the decode.
+- **DESIGN-OI-04** — A cancelled `split` does not stop the voice activity detector. Its thread runs to the end of the audio ([#5](https://github.com/npstash/gustav_audio_service/issues/5)).
+- **DESIGN-OI-05** — Whisper large-v3 returned Croatian and wrong text for one 5.6 s Polish clip. Whisper turbo was correct.
+- **DESIGN-OI-06** — Not measured: the error rate of Parakeet for Polish on a large set ([#8](https://github.com/npstash/gustav_audio_service/issues/8)).
+- **DESIGN-OI-07** — Not measured: Whisper and Parakeet with noise or silence ([#9](https://github.com/npstash/gustav_audio_service/issues/9)).
+- **DESIGN-OI-08** — Not measured: the merge after a cut with an overlap ([#10](https://github.com/npstash/gustav_audio_service/issues/10)).
+- **DESIGN-OI-09** — Not measured: the power use of the NPU against the GPU ([#11](https://github.com/npstash/gustav_audio_service/issues/11)).
+- **DESIGN-OI-10** — Not measured: the accuracy of the fp32 Parakeet model on the NPU against the GPU on a large set. Two clips gave the same text and the same word times ([#12](https://github.com/npstash/gustav_audio_service/issues/12)).
+- **DESIGN-OI-11** — Not verified: `WhisperPipeline` with `word_timestamps` and `CACHE_DIR` in one construction on the target host. The test with the mark `target` checks it ([#13](https://github.com/npstash/gustav_audio_service/issues/13)).
+- **DESIGN-OI-12** — Not verified: the `tmpfs` at `HOME/.cache` with the bind mount of the cache folder below it ([#14](https://github.com/npstash/gustav_audio_service/issues/14)).
+- **DESIGN-OI-13** — A load has no time limit. A worker that does not end its load stops the start of the service ([#7](https://github.com/npstash/gustav_audio_service/issues/7)).
+- **DESIGN-OI-14** — Not verified: the key `lang_to_id` in `generation_config.json` of the OpenVINO Whisper models of the configuration. Without it, the service uses the fixed list of Whisper large-v3 ([#15](https://github.com/npstash/gustav_audio_service/issues/15)).
+- **DESIGN-OI-15** — The api holds each upload in memory until the decode. MAX_REQUEST_MEMORY counts only the uploads of the request list. Not counted: the uploads that the api reads, before the request list accepts them, each up to MAX_UPLOAD.
+- **DESIGN-OI-16** — Not measured: the memory of the container with MAX_REQUEST_MEMORY full ([#23](https://github.com/npstash/gustav_audio_service/issues/23)).
+- **DESIGN-OI-17** — A cancellation of the event loop during a split does not close the decoded audio of that request ([#6](https://github.com/npstash/gustav_audio_service/issues/6)).
+- **DESIGN-OI-18** — The patched OpenCL runtime of the GPU (section 9.1) gets no updates of the distribution ([#18](https://github.com/npstash/gustav_audio_service/issues/18)).
+- **DESIGN-OI-19** — The Level Zero runtime of the GPU in the image has no patch. The workers do not load it.
+- **DESIGN-OI-20** — Not tested: the patched OpenCL runtime with more than one GPU context in one process ([#24](https://github.com/npstash/gustav_audio_service/issues/24)).
+- **DESIGN-OI-21** — OpenVINO 2026.4.1 on the GPU of the target host gives wrong outputs for the Parakeet encoder from the OpenVINO model cache ([#16](https://github.com/npstash/gustav_audio_service/issues/16)).
   - The fault occurs in a new process that imports the blob from `CACHE_DIR`. The process that compiles and writes the blob is correct.
   - The maximum difference of the outputs is 0.27, and the text is empty. OpenVINO raises no error.
   - `CACHE_MODE` `OPTIMIZE_SIZE` has the same fault.
@@ -1049,8 +1117,9 @@ The decisions are in [ADL.md](ADL.md). The ADRs are in [adr/](adr/).
   - Thus `parakeet-gpu` of the default configuration file has `runtime_layer_caching: false`. Without the OpenVINO model cache, the encoder compiles in about 4 s, with a warm compiler cache of the GPU driver.
   - Compile times with no OpenVINO model cache: Whisper turbo 4.9 s, Whisper large-v3 10.0 s, Parakeet on the GPU 3.9 s, Parakeet on the NPU 23.3 s.
   - After each update of OpenVINO, run the target test of the OpenVINO model cache with the cache of `parakeet-gpu` on. Turn the cache on again if the test passes.
+- **DESIGN-OI-22** — Not implemented: the speakers of section 6.1.5 ([#1](https://github.com/npstash/gustav_audio_service/issues/1), [#2](https://github.com/npstash/gustav_audio_service/issues/2), [#3](https://github.com/npstash/gustav_audio_service/issues/3)).
 
-## 12. Default values
+## 11. Default values
 
 | Name | Default | Unit | Configuration key | Meaning |
 | --- | --- | --- | --- | --- |
