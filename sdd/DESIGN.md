@@ -21,6 +21,7 @@
 - **DC-01** — The target host has one Intel GPU and one Intel NPU. No engine runs on the CPU.
 - **DC-02** — The GPU runs one chunk at a time. The NPU runs one chunk at a time.
 - **DC-03** — Whisper runs only on the GPU. Parakeet runs on the GPU and on the NPU.
+- **DC-05** — The service publishes no port. Only the containers of its Docker networks reach it. These containers are trusted: the service has no TLS and no authentication.
 
 ### 1.2 PRD map
 
@@ -33,10 +34,10 @@
 | D-05 | 9.1 |
 | D-06 | 8.1, 9.1 |
 | C-01 | 6.1.1, 9.1 |
-| C-02 | 6.1.1, 9.1 |
 | DC-01 | 5.2, 6.1.3, 9.1, 9.2 |
 | DC-02 | 6.1.3, 6.2.3 |
 | DC-03 | 6.1.1, 6.2.2, 8.2 |
+| DC-05 | 6.1.1, 9.1 |
 
 ## 2. Architecture choices
 
@@ -168,7 +169,7 @@ flowchart TD
 
 #### 6.1.1 HTTP API
 
-HTTP on each address of SERVICE_HOST (`0.0.0.0`), port SERVICE_PORT (38445). No authentication (C-02). The API follows the OpenAI transcription API. Some fields are extensions: they are not fields of the OpenAI API. The column "OpenAI field" of each table shows them. A client that ignores the extension fields works.
+HTTP on each address of SERVICE_HOST (`0.0.0.0`), port SERVICE_PORT (38445). No authentication (DC-05). The API follows the OpenAI transcription API. Some fields are extensions: they are not fields of the OpenAI API. The column "OpenAI field" of each table shows them. A client that ignores the extension fields works.
 
 | Operation | Description |
 | --- | --- |
@@ -1012,7 +1013,7 @@ A key that is not known, a missing key or a value of the wrong type stops the se
 
 ### 9.1 Container
 
-- One Docker container `gustav_audio_service` on the target host, in the Docker network `gustav`. The container publishes no port (C-02). The service listens on each address of SERVICE_HOST (`0.0.0.0`: each address of the container), port SERVICE_PORT (38445). Each container in the network `gustav` can use the service as `gustav_audio_service:38445`.
+- One Docker container `gustav_audio_service` on the target host, in the Docker network `gustav`. The container publishes no port (DC-05). The service listens on each address of SERVICE_HOST (`0.0.0.0`: each address of the container), port SERVICE_PORT (38445). Each container in the network `gustav` can use the service as `gustav_audio_service:38445`.
 - The target host reaches the service only through the tunnel container `gustav_tunnel` of the stack `gustav_aio`. The tunnel forwards the port 38445 of the loopback address of the host to the service. The stack does not start the tunnel by default.
 - The base image is `ubuntu:26.04`, by tag. The release workflow pulls the tag and builds from its digest; the label `gustav.base.image` holds the tag with the digest. Each build upgrades the apt packages from the live Ubuntu archive. Python 3.14, ffmpeg and the Level Zero runtime of the GPU come from the distribution.
 - The OpenCL runtime of the GPU is `intel-opencl-icd` of the release `26.05.37020.3-ulls-residency-fix-1` of `npstash/compute-runtime-ulls-residency-fix`. The build checks its SHA-256 and holds the package.

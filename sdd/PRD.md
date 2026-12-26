@@ -37,7 +37,6 @@
 ## 7. Constraints
 
 - **C-01** — A client uploads its audio. The service needs no mounted media folder.
-- **C-02** — The service publishes no port. Only the containers of its Docker networks reach it. These containers are trusted: the service has no TLS and no authentication.
 
 ## 8. Open issues
 
