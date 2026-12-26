@@ -1,6 +1,6 @@
 # Product Requirements Document (PRD) — Audio service
 
-**SDD template version:** 2
+**SDD template version:** 2/Service
 
 ## Terms
 

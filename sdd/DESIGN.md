@@ -5,32 +5,15 @@
 ## Terms
 
 - **backend:** The device that an engine runs on: `GPU` or `NPU`.
-- **cache folder:** The parent folder of the models folder. It also holds the compile caches.
 - **chunk:** A part of the audio of a request that a worker transcribes in one call.
-- **chunk result:** The text, the language, the segments and the words of one chunk.
-- **combined configuration:** A configuration that names two worker configurations on different backends: a primary and a guard.
-- **configuration:** A worker configuration or a combined configuration. The form field `model` of a request names it.
 - **decoded audio:** The audio of an upload as 16 kHz mono float32 PCM.
 - **engine:** A speech-to-text program that a worker runs, e.g. Whisper or Parakeet.
 - **fingerprint:** The voice fingerprint of a speaker: a value that the speaker provider makes from audio.
-- **grace time:** The time PRIORITY_GRACE (60 s) after the last chunk of a priority request. In it, the GPU takes no chunk of a normal request.
-- **guard:** The worker of a combined configuration whose model has the trait `no_hallucination`.
 - **identity:** The entry of one known speaker in Persona DB.
 - **normal request:** A request with `priority` `false`.
-- **OpenVINO model cache:** The compile cache that OpenVINO writes into its `CACHE_DIR`.
 - **overlap:** The audio at the start of a chunk that the chunk before also has.
-- **primary:** The worker of a combined configuration whose model does not have the trait `no_hallucination`.
 - **priority request:** A request with `priority` `true`. Its chunks run before the chunks of each normal request.
-- **ready request:** A request whose decode and split are done. With the preprocessing, the speech parts of its chunks are also found.
-- **repetition:** A phrase of REPEAT_WORDS (6) words that occurs more than REPEAT_MAX (3) times in a chunk result.
-- **silence:** A pause of MIN_SILENCE (0.3 s) or longer.
-- **slot:** The place of one running chunk on a backend. The chunk scheduler has two slots: the GPU and the NPU.
-- **speaker provider:** The interface to the program that makes the fingerprint of a speaker and finds who spoke when.
-- **speech part:** A part of a chunk that the voice activity detector gives as speech.
 - **target test:** A test with the mark `target`. It needs an item of the target environment.
-- **time map:** The map from the times of the joined speech parts of a chunk back to the times of the chunk.
-- **trait:** A word that the configuration file gives to a model. The code reads `no_hallucination`: the model writes no text in silence and no repetitions.
-- **worker configuration:** A configuration that fixes the engine, the model and the backend of one worker.
 
 ## 1. Constraints
 
@@ -41,10 +24,14 @@
 - **DC-03** — Whisper runs only on the GPU. Parakeet runs on the GPU and on the NPU.
 - **DC-04** — Only the target host and the containers in the Docker network `gustav` can reach the service.
 
-### 1.2 Constraint map
+### 1.2 PRD map
 
-| Constraint | DESIGN items |
+| Entry | DESIGN items |
 | --- | --- |
+| D-01 | 3, 6.1.1 |
+| D-02 | 6.1.1, 6.1.3, KF-01 |
+| D-03 | 6.1.1, 6.1.3, 6.1.4, KF-02 |
+| D-04 | 6.1.3, 6.2.3 |
 | C-01 | 6.1.1, 9.1 |
 | DC-01 | 5.2, 6.1.3, 9.1, 9.2 |
 | DC-02 | 6.1.3, 6.2.3 |
@@ -386,7 +373,7 @@ The selection gives each request its configuration and its class.
 
 - A chunk of a combined request runs on both slots at the same time: the primary on its slot, the guard on its slot. It starts only when both slots are free. The chunk ends when both results are there. A failure of one of the two chunks fails the request at this end.
 
-**Ready requests.** A request is ready when its decode and its split are done. A chunk that runs again after a failure goes first on its worker ("Failures" in section 6.1.1).
+**Ready requests.** A request is ready after its decode and its split. With `audio_preprocessing` `true`, it is ready only after the service also finds the speech parts of its chunks (section 6.1.4). Only a ready request gets a slot. A chunk that runs again after a failure goes first on its worker ("Failures" in section 6.1.1).
 
 **Rules.** When a slot is free, the scheduler selects the next chunk in this order:
 
@@ -413,7 +400,7 @@ Result of the rules: a voice command waits for at most one chunk of a normal req
 - A WAV upload with 16 kHz mono 16-bit PCM skips ffmpeg. The main process changes its samples to the same file format.
 - If ffmpeg cannot read the upload, the request gets `400` with the code `decode_failed`. An upload with no audio samples gets the same answer.
 - The decode gets a maximum number of samples: the free memory of the request less its upload (section 6.1.3). ffmpeg gets a time limit of this number of samples and DECODE_LIMIT_MARGIN (160 samples). The WAV fast path compares the number of samples before it writes the file.
-- A request enters the request list at once. Its chunks are ready for the scheduler after the decode.
+- A request enters the request list at once, before its decode. Section 6.1.3 says when it is ready.
 
 **Split.** The maximum chunk length is the maximum chunk length of the configuration (section 6.1.2).
 
@@ -428,7 +415,7 @@ Result of the rules: a voice command waits for at most one chunk of a normal req
 **Preprocessing.** With `audio_preprocessing` `true`, each worker gets only the speech parts of each chunk. KF-03 shows the flow.
 
 - The voice activity detector gives the speech probabilities of the chunk. The splitter gives them for audio that it split. Else the service runs the detector on the chunk, in a thread.
-- The service finds the speech parts of each chunk after the split. The request is ready after this step.
+- The service finds the speech parts of each chunk after the split, before the request is ready (section 6.1.3).
 - A speech part is a run of speech frames with the hysteresis of the splitter (section 6.2.5). Only the part of a speech part in the chunk counts. Each part gets PREPROCESS_MARGIN (0.2 s) before and after it, inside the chunk. Parts that touch or overlap become one part.
 - The worker gets the speech parts of the chunk, joined in their order, with no gap.
 - A time map changes each word time and each segment time of the chunk result back to the time of the chunk. A start time at a join goes to the part after it, an end time to the part before it. The merger thus gets times of the uploaded audio.
@@ -500,7 +487,7 @@ If Persona DB is not reachable, the service returns the transcript. The speakers
 `serve` does these steps:
 
 1. It loads the voice activity detector, then starts the worker pool. A failed load stops `serve` with exit code 1 and an `error:` line. After a SIGTERM or SIGINT during the load, it stops the worker pool and ends with exit code 0.
-2. It opens the HTTP server on each address of SERVICE_HOST (`0.0.0.0`). An address or a port that it cannot use stops `serve` with exit code 1.
+2. It opens the HTTP server on each address of SERVICE_HOST (`0.0.0.0`). An address or a port that it cannot use stops `serve` with exit code 1. Then it writes one line to the standard output. The line ends with `listening on` and each address with its port, e.g. `listening on 0.0.0.0:38445`. A comma and a space separate the addresses.
 3. At SIGTERM or SIGINT, it closes each listening socket. Each new request on an open connection gets `503` `service_stopping`.
 4. It cancels each request and removes each job. A synchronous request that waits gets `503`.
 5. It waits SHUTDOWN_TIMEOUT (10 s) at most for the handlers. Then it stops the worker pool and ends with exit code 0.
