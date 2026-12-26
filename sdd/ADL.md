@@ -178,3 +178,5 @@ The commit ID of each entry below is the last commit of voice_code at the time o
 - 20261221-02 Nestor 4adb38bcb6ea The service listens on each address of the container by default, with no TLS and no authentication; this replaces 20261216-01
 - 20261221-03 Nestor 4adb38bcb6ea The default address of Persona DB is its container name gustav_persona_db
 - 20261222-01 Nestor 9dbb333240bb The grants file of the credential daemon is maya-creds-vaultkeeper-daemon-grants.yaml after the rename of the project to maya-creds; no old name is accepted; this replaces 20261211-02
+- 20261226-01 Nestor d7760d8dd793 The containers of the Docker networks of the service are trusted: the service publishes no port and has no TLS and no authentication
+- 20261226-02 Nestor d7760d8dd793 The service calls Persona DB by its container name in the Docker network gustav with basic authentication; all clients of Persona DB share one login; the login comes from the credential store; this changes 20261211-02

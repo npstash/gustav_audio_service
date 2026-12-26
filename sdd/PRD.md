@@ -22,7 +22,6 @@
 ### Out of scope (non-goals)
 
 - The real speaker provider.
-- TLS and authentication.
 - Persona DB. It is a separate project.
 
 ## 6. Drivers
@@ -31,10 +30,13 @@
 - **D-02** — The voice client sends voice commands. It needs the answer fast.
 - **D-03** — The RAG client sends long recordings. It has no time limit.
 - **D-04** — The service shares one GPU and one NPU between all requests.
+- **D-05** — A fault in the service container must not give access to the host.
+- **D-06** — The audio is private speech.
 
 ## 7. Constraints
 
 - **C-01** — A client uploads its audio. The service needs no mounted media folder.
+- **C-02** — The service publishes no port. Only the containers of its Docker networks reach it. These containers are trusted: the service has no TLS and no authentication.
 
 ## 8. Open issues
 

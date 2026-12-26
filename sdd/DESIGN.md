@@ -22,7 +22,6 @@
 - **DC-01** — The target host has one Intel GPU and one Intel NPU. No engine runs on the CPU.
 - **DC-02** — The GPU runs one chunk at a time. The NPU runs one chunk at a time.
 - **DC-03** — Whisper runs only on the GPU. Parakeet runs on the GPU and on the NPU.
-- **DC-04** — Only the target host and the containers in the Docker network `gustav` can reach the service.
 
 ### 1.2 PRD map
 
@@ -32,11 +31,13 @@
 | D-02 | 6.1.1, 6.1.3, KF-01 |
 | D-03 | 6.1.1, 6.1.3, 6.1.4, KF-02 |
 | D-04 | 6.1.3, 6.2.3 |
+| D-05 | 9.1 |
+| D-06 | 8.1, 9.1 |
 | C-01 | 6.1.1, 9.1 |
+| C-02 | 6.1.1, 9.1 |
 | DC-01 | 5.2, 6.1.3, 9.1, 9.2 |
 | DC-02 | 6.1.3, 6.2.3 |
 | DC-03 | 6.1.1, 6.2.2, 8.2 |
-| DC-04 | 9.1 |
 
 ## 2. Architecture choices
 
@@ -168,7 +169,7 @@ flowchart TD
 
 #### 6.1.1 HTTP API
 
-HTTP on each address of SERVICE_HOST (`0.0.0.0`), port SERVICE_PORT (38445). No authentication. The API follows the OpenAI transcription API. Some fields are extensions: they are not fields of the OpenAI API. The column "OpenAI field" of each table shows them. A client that ignores the extension fields works.
+HTTP on each address of SERVICE_HOST (`0.0.0.0`), port SERVICE_PORT (38445). No authentication (C-02). The API follows the OpenAI transcription API. Some fields are extensions: they are not fields of the OpenAI API. The column "OpenAI field" of each table shows them. A client that ignores the extension fields works.
 
 | Operation | Description |
 | --- | --- |
@@ -454,7 +455,7 @@ Result of the rules: a voice command waits for at most one chunk of a normal req
 - `identify`: one fingerprint for the whole audio. The result has one speaker. It needs no word times.
 - `diarize`: the provider finds who spoke when. The service uses the word times of the engine to give each speaker their text. Without word times, the status is `not_possible`.
 
-**Persona DB.** For each fingerprint the service calls the HTTP API of gustav_persona_db:
+**Persona DB.** The service calls the HTTP API of gustav_persona_db by its container name in the Docker network `gustav` (PERSONA_DB_URL). The call uses basic authentication. All clients of Persona DB share one login. The service gets the login from the credential store of maya-creds. For each fingerprint:
 
 1. `POST /identify` with the fingerprint and the model ID.
 2. A match: the result gets the identity, the metadata and the score. The service adds the audio of the speaker as a new sample of the identity.
@@ -959,7 +960,7 @@ sequenceDiagram
 
 ### 8.2 Configuration
 
-`config/config.yaml` of the project holds the default values. It holds no secrets. The service needs no vault.
+`config/config.yaml` of the project holds the default values. It holds no secrets. The login of Persona DB comes from the credential store (section 6.1.5).
 
 The service uses the first file of this list. The selected file replaces the default file: the service does not merge the files.
 
@@ -1008,7 +1009,8 @@ A key that is not known, a missing key or a value of the wrong type stops the se
 
 ### 9.1 Container
 
-- One Docker container `gustav_audio_service` on the target host, in the Docker network `gustav`. The container publishes no port. The service listens on each address of SERVICE_HOST (`0.0.0.0`: each address of the container), port SERVICE_PORT (38445). Each container in the network `gustav` can use the service as `gustav_audio_service:38445` (DC-04).
+- One Docker container `gustav_audio_service` on the target host, in the Docker network `gustav`. The container publishes no port (C-02). The service listens on each address of SERVICE_HOST (`0.0.0.0`: each address of the container), port SERVICE_PORT (38445). Each container in the network `gustav` can use the service as `gustav_audio_service:38445`.
+- The target host reaches the service only through the tunnel container `gustav_tunnel` of the deployment project of the host. The tunnel forwards the port 38445 of the loopback address of the host to the service. The deployment project does not start the tunnel by default.
 - The base image is `ubuntu:26.04`, by tag. The release workflow pulls the tag and builds from its digest; the label `gustav.base.image` holds the tag with the digest. Each build upgrades the apt packages from the live Ubuntu archive. Python 3.14, ffmpeg and the Level Zero runtime of the GPU come from the distribution.
 - The OpenCL runtime of the GPU is `intel-opencl-icd` of the release `26.05.37020.3-ulls-residency-fix-1` of `npstash/compute-runtime-ulls-residency-fix`. The build checks its SHA-256 and holds the package.
   - It is the package of the distribution with one patch. The patch prevents a GPU hang after i915 releases idle GPU buffers.
