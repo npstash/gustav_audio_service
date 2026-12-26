@@ -4,48 +4,32 @@
 
 ## Terms
 
-- **alias:** A name of a configuration in the configuration file.
 - **backend:** The device that an engine runs on: `GPU` or `NPU`.
 - **cache folder:** The parent folder of the models folder. It also holds the compile caches.
 - **chunk:** A part of the audio of a request that a worker transcribes in one call.
 - **chunk result:** The text, the language, the segments and the words of one chunk.
-- **client:** A program that sends audio to the service and gets the transcript.
 - **combined configuration:** A configuration that names two worker configurations on different backends: a primary and a guard.
 - **configuration:** A worker configuration or a combined configuration. The form field `model` of a request names it.
 - **decoded audio:** The audio of an upload as 16 kHz mono float32 PCM.
 - **engine:** A speech-to-text program that a worker runs, e.g. Whisper or Parakeet.
-- **engine provider:** The interface to one speech engine.
 - **fingerprint:** The voice fingerprint of a speaker: a value that the speaker provider makes from audio.
 - **grace time:** The time PRIORITY_GRACE (60 s) after the last chunk of a priority request. In it, the GPU takes no chunk of a normal request.
 - **guard:** The worker of a combined configuration whose model has the trait `no_hallucination`.
 - **identity:** The entry of one known speaker in Persona DB.
-- **job:** A request that the service answers at once with a job ID. The client reads the state and the result later.
-- **models folder:** The folder of the downloaded models.
 - **normal request:** A request with `priority` `false`.
 - **OpenVINO model cache:** The compile cache that OpenVINO writes into its `CACHE_DIR`.
 - **overlap:** The audio at the start of a chunk that the chunk before also has.
-- **Persona DB:** The project gustav_persona_db. It holds the voice fingerprints and the metadata of each identity.
-- **primary:** The worker of a combined configuration whose model does not have the trait `no_hallucination`. The text of the result comes from it.
+- **primary:** The worker of a combined configuration whose model does not have the trait `no_hallucination`.
 - **priority request:** A request with `priority` `true`. Its chunks run before the chunks of each normal request.
-- **RAG client:** A future client. It sends long recordings, e.g. phone calls.
 - **ready request:** A request whose decode and split are done. With the preprocessing, the speech parts of its chunks are also found.
 - **repetition:** A phrase of REPEAT_WORDS (6) words that occurs more than REPEAT_MAX (3) times in a chunk result.
-- **request:** One upload of a client with its form fields, from its acceptance to its result. It is a synchronous call or a job.
-- **request list:** The list of the accepted requests. It applies the limits.
-- **segment:** A part of a text, with its start time and its end time.
 - **silence:** A pause of MIN_SILENCE (0.3 s) or longer.
 - **slot:** The place of one running chunk on a backend. The chunk scheduler has two slots: the GPU and the NPU.
 - **speaker provider:** The interface to the program that makes the fingerprint of a speaker and finds who spoke when.
 - **speech part:** A part of a chunk that the voice activity detector gives as speech.
-- **target host:** The host that the service runs on.
 - **target test:** A test with the mark `target`. It needs an item of the target environment.
 - **time map:** The map from the times of the joined speech parts of a chunk back to the times of the chunk.
 - **trait:** A word that the configuration file gives to a model. The code reads `no_hallucination`: the model writes no text in silence and no repetitions.
-- **transcript:** The text of the audio of a request, with its language and its segments.
-- **upload:** The audio file of a request.
-- **voice activity detector:** The part of the main process that gives the speech probabilities of audio.
-- **voice client:** The client of gustav_voice_code. It sends short clips of voice commands.
-- **worker:** One process for one worker configuration. It holds one loaded model and transcribes one chunk at a time.
 - **worker configuration:** A configuration that fixes the engine, the model and the backend of one worker.
 
 ## 1. Constraints
@@ -195,10 +179,6 @@ flowchart TD
     - **Words.** The provider removes each special token of the vocabulary, e.g. `<unk>` or `<|pl|>`: a token that starts with `<` and ends with `>`. A word starts at a token that starts with `▁`. Its start is the frame of its first token. Its end is the frame of its last token plus the duration of that token, at least one frame. The provider limits each time to the chunk.
     - **Segments.** A segment ends after a word that ends with `.`, `?` or `!`, and at the end of the chunk. Its start and its end are the times of its first and its last word. Its text is its words, separated by one space.
     - **Language.** The model detects no language. The language of the chunk result is the request language, else none. The provider ignores the prompt.
-
-#### Known limits
-
-- Whisper large-v3 returned Croatian and wrong text for one 5.6 s Polish clip. Whisper turbo was correct.
 
 ## 6. Interfaces
 
@@ -423,10 +403,6 @@ Details of the rules:
 
 Result of the rules: a voice command waits for at most one chunk of a normal request on each slot that it uses. In the grace time, no such chunk starts on the GPU.
 
-##### Known limits
-
-- The api holds each upload in memory until the decode. MAX_REQUEST_MEMORY counts only the uploads of the request list. Not counted: the uploads that the api reads, before the request list accepts them, each up to MAX_UPLOAD.
-
 #### 6.1.4 Decode, split and merge
 
 **Decode.**
@@ -493,7 +469,7 @@ Result of the rules: a voice command waits for at most one chunk of a normal req
 
 #### 6.1.5 Speakers
 
-- **Not implemented:** DESIGN-OI-22
+Not implemented: DESIGN-OI-22.
 
 - `identify`: one fingerprint for the whole audio. The result has one speaker. It needs no word times.
 - `diarize`: the provider finds who spoke when. The service uses the word times of the engine to give each speaker their text. Without word times, the status is `not_possible`.
@@ -557,7 +533,7 @@ The value types and the errors of sections 6.2.2 and 6.2.3 are in the module `sh
 
 #### 6.2.1 Speaker provider
 
-- **Not implemented:** DESIGN-OI-22
+Not implemented: DESIGN-OI-22.
 
 The configuration value SPEAKER_PROVIDER (`none`) selects it. The interface has two functions:
 
@@ -1066,6 +1042,7 @@ A key that is not known, a missing key or a value of the wrong type stops the se
 - The compiler cache of the GPU driver: each worker sets `NEO_CACHE_DIR` to `neo_compiler_cache/` of the cache folder, if the variable is not set. RUNTIME_LAYER_CACHING has no effect on it.
 - In the default configuration file, `parakeet-gpu` has the OpenVINO model cache off (DESIGN-OI-21).
 - The compile cache of a Whisper model on the GPU is about the size of its weights. Thus the cache folder needs about two times the size of the models.
+- The main process writes no audio and no transcript text to the standard output.
 - The image holds only the files of the repository at the release tag. A restart of the container does not update the code. A new release and `deploy.sh` of the deployment project do.
 - `compose.yaml` of this project defines the container, with the restart policy `unless-stopped`. It names the image `ghcr.io/npstash/gustav_audio_service:<version>`. The deployment project of the host can add a `compose.override.yaml`.
 - The service downloads its models at the start, if they are not in the models folder. `run.sh download` does the same download. A failed download stops the service with an exit code that is not zero.
@@ -1158,6 +1135,7 @@ The limit comes from these parts:
 - **DESIGN-OI-01** — Not known: the real speaker provider, and how the scheduler plans its work on the GPU or the NPU ([#3](https://github.com/npstash/gustav_audio_service/issues/3)).
 - **DESIGN-OI-02** — Not measured: the hysteresis of the voice activity detector with noise ([#4](https://github.com/npstash/gustav_audio_service/issues/4)).
 - **DESIGN-OI-04** — A cancelled `split` does not stop the voice activity detector. Its thread runs to the end of the audio ([#5](https://github.com/npstash/gustav_audio_service/issues/5)).
+- **DESIGN-OI-05** — Whisper large-v3 returned Croatian and wrong text for one 5.6 s Polish clip. Whisper turbo was correct.
 - **DESIGN-OI-06** — Not measured: the error rate of Parakeet for Polish on a large set ([#8](https://github.com/npstash/gustav_audio_service/issues/8)).
 - **DESIGN-OI-07** — Not measured: Whisper and Parakeet with noise or silence ([#9](https://github.com/npstash/gustav_audio_service/issues/9)).
 - **DESIGN-OI-08** — Not measured: the merge after a cut with an overlap ([#10](https://github.com/npstash/gustav_audio_service/issues/10)).
@@ -1167,6 +1145,7 @@ The limit comes from these parts:
 - **DESIGN-OI-12** — Not verified: the `tmpfs` at `HOME/.cache` with the bind mount of the cache folder below it ([#14](https://github.com/npstash/gustav_audio_service/issues/14)).
 - **DESIGN-OI-13** — A load has no time limit. A worker that does not end its load stops the start of the service ([#7](https://github.com/npstash/gustav_audio_service/issues/7)).
 - **DESIGN-OI-14** — Not verified: the key `lang_to_id` in `generation_config.json` of the OpenVINO Whisper models of the configuration. Without it, the service uses the fixed list of Whisper large-v3 ([#15](https://github.com/npstash/gustav_audio_service/issues/15)).
+- **DESIGN-OI-15** — The api holds each upload in memory until the decode. MAX_REQUEST_MEMORY counts only the uploads of the request list. Not counted: the uploads that the api reads, before the request list accepts them, each up to MAX_UPLOAD.
 - **DESIGN-OI-16** — Not measured: the memory of the container with MAX_REQUEST_MEMORY full ([#23](https://github.com/npstash/gustav_audio_service/issues/23)).
 - **DESIGN-OI-17** — A cancellation of the event loop during a split does not close the decoded audio of that request ([#6](https://github.com/npstash/gustav_audio_service/issues/6)).
 - **DESIGN-OI-18** — The patched OpenCL runtime of the GPU (section 9.1) gets no updates of the distribution ([#18](https://github.com/npstash/gustav_audio_service/issues/18)).

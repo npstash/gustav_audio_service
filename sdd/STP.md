@@ -4,44 +4,29 @@
 
 ## Terms
 
-- **alias:** A name of a configuration in the configuration file.
 - **backend:** The device that an engine runs on: `GPU` or `NPU`.
 - **cache folder:** The parent folder of the models folder. It also holds the compile caches.
 - **chunk:** A part of the audio of a request that a worker transcribes in one call.
 - **chunk result:** The text, the language, the segments and the words of one chunk.
-- **client:** A program that sends audio to the service and gets the transcript.
 - **combined configuration:** A configuration that names two worker configurations on different backends: a primary and a guard.
 - **configuration:** A worker configuration or a combined configuration. The form field `model` of a request names it.
-- **contract suite:** The tests of an interface that run against each implementation of the interface, also against its fake.
 - **decoded audio:** The audio of an upload as 16 kHz mono float32 PCM.
 - **engine:** A speech-to-text program that a worker runs, e.g. Whisper or Parakeet.
-- **engine provider:** The interface to one speech engine.
 - **grace time:** The time PRIORITY_GRACE (60 s) after the last chunk of a priority request. In it, the GPU takes no chunk of a normal request.
 - **guard:** The worker of a combined configuration whose model has the trait `no_hallucination`.
-- **job:** A request that the service answers at once with a job ID. The client reads the state and the result later.
-- **models folder:** The folder of the downloaded models.
 - **normal request:** A request with `priority` `false`.
 - **OpenVINO model cache:** The compile cache that OpenVINO writes into its `CACHE_DIR`.
 - **overlap:** The audio at the start of a chunk that the chunk before also has.
-- **primary:** The worker of a combined configuration whose model does not have the trait `no_hallucination`. The text of the result comes from it.
+- **primary:** The worker of a combined configuration whose model does not have the trait `no_hallucination`.
 - **priority request:** A request with `priority` `true`. Its chunks run before the chunks of each normal request.
 - **ready request:** A request whose decode and split are done. With the preprocessing, the speech parts of its chunks are also found.
 - **repetition:** A phrase of REPEAT_WORDS (6) words that occurs more than REPEAT_MAX (3) times in a chunk result.
-- **request:** One upload of a client with its form fields, from its acceptance to its result. It is a synchronous call or a job.
-- **request list:** The list of the accepted requests. It applies the limits.
-- **segment:** A part of a text, with its start time and its end time.
 - **silence:** A pause of MIN_SILENCE (0.3 s) or longer.
 - **slot:** The place of one running chunk on a backend. The chunk scheduler has two slots: the GPU and the NPU.
 - **speech part:** A part of a chunk that the voice activity detector gives as speech.
-- **target host:** The host that the service runs on.
 - **target test:** A test with the mark `target`. It needs an item of the target environment.
 - **time map:** The map from the times of the joined speech parts of a chunk back to the times of the chunk.
 - **trait:** A word that the configuration file gives to a model. The code reads `no_hallucination`: the model writes no text in silence and no repetitions.
-- **transcript:** The text of the audio of a request, with its language and its segments.
-- **upload:** The audio file of a request.
-- **verified fake:** A fake of an interface that passes the contract suite of the interface.
-- **voice activity detector:** The part of the main process that gives the speech probabilities of audio.
-- **worker:** One process for one worker configuration. It holds one loaded model and transcribes one chunk at a time.
 - **worker configuration:** A configuration that fixes the engine, the model and the backend of one worker.
 
 ## Test environment
@@ -58,8 +43,8 @@
 | --- | --- | --- |
 | Fake engine provider | `tests/fake_engine.py` | An engine provider. The tests of the configuration, the worker and the worker pool use it in real worker processes. The first sample of a chunk selects its behaviour: a result, an error, an exit of the process, no answer or a slow answer. It writes its loads and its state into files of a temporary folder. |
 | Fake ffmpeg | `tests/fake_ffmpeg.py` | The ffmpeg command line, for the tests of the decoder. The first bytes of the input file select its behaviour: a failure, no samples, a slow run or no end. It writes one line for each start and each end into a file of the test. |
-| Fake voice activity detector | `tests/fake_vad.py` | The voice activity detector, for the tests of the splitter, of the transcription and of the api. It gives the probability 0 to each frame that starts in a pause of the test, and 1 to each other frame. It counts its calls. |
-| Fake worker pool | `tests/fake_worker_pool.py` | The worker pool, for the tests of the transcription and of the api. It is a verified fake: the contract suite `tests/test_worker_pool_contract.py` runs against the worker pool with real worker processes and against the fake. The test ends each chunk with a result or a failure. |
+| Fake voice activity detector | `tests/fake_vad.py` | The voice activity detector, for the tests of the splitter, of the transcription, of the api and of `serve`. It gives the probability 0 to each frame that starts in a pause of the test, and 1 to each other frame. It counts its calls. |
+| Fake worker pool | `tests/fake_worker_pool.py` | The worker pool, for the tests of the transcription, of the api and of `serve`. It is a verified fake: the contract suite `tests/test_worker_pool_contract.py` runs against the worker pool with real worker processes and against the fake. The test ends each chunk with a result or a failure. |
 | Fake decoder, fake splitter, fake clock | `tests/fake_pipeline.py` | The decoder, the splitter and the clock, for the tests of the transcription, of the api and of `serve`. An upload is a text with a tag and a number of chunks. A gate stops the decode or the split of a tag until the test opens it. The test moves the fake clock. |
 | Fake snapshot function | `tests/test_download.py` | The download from Hugging Face. It records each call and writes one file, or raises an error. |
 | Fake result objects, fake joint network and fake model | `tests/test_whisper.py`, `tests/test_parakeet.py` | The objects of OpenVINO and OpenVINO GenAI, for the tests of the two engine providers. These tests load no model. |
