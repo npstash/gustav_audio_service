@@ -13,7 +13,6 @@
 - **normal request:** A request with `priority` `false`.
 - **overlap:** The audio at the start of a chunk that the chunk before also has.
 - **priority request:** A request with `priority` `true`. Its chunks run before the chunks of each normal request.
-- **target test:** A test with the mark `target`. It needs an item of the target environment.
 
 ## 1. Constraints
 
@@ -153,7 +152,7 @@ flowchart TD
 - **registry:** loads the engine provider of each engine from its reference in the section `engines` of the configuration file (section 8.2). The code uses no engine name.
 - **engine provider:** the interface to one speech engine (section 6.2.2). The configuration gives the provider and the backend of each worker.
   - **whisper:** OpenVINO GenAI `WhisperPipeline`, with word timestamps on. Each call asks for segment times and word times. The vocabulary prompt goes with each call as `hotwords`. A request language goes to the call. Without it, the pipeline detects the language.
-    - The construction sets `word_timestamps`. With the OpenVINO model cache on, it also sets the OpenVINO property `CACHE_DIR` (section 6.2.2).
+    - The construction sets `word_timestamps`. With the OpenVINO model cache on, it also sets the OpenVINO property `CACHE_DIR` (section 6.2.2). The two options in one construction are not verified on the target host.
     - Each call sets `return_timestamps`, `word_timestamps` and the task `transcribe`. A request language goes as the token `<|xx|>`.
     - Each call uses greedy decoding: the default of the pipeline.
     - The chunk result: section 6.2.2.
@@ -386,6 +385,11 @@ Details of the rules:
 
 Result of the rules: a voice command waits for at most one chunk of a normal request on each slot that it uses. In the grace time, no such chunk starts on the GPU.
 
+##### Known limits
+
+- The api holds each upload in memory until the decode. MAX_REQUEST_MEMORY counts only the uploads of the request list.
+- MAX_REQUEST_MEMORY does not count an upload that the api reads before the request list accepts it. Each such upload is up to MAX_UPLOAD (300 MB).
+
 #### 6.1.4 Decode, split and merge
 
 **Decode.**
@@ -449,6 +453,11 @@ Result of the rules: a voice command waits for at most one chunk of a normal req
 - The text of the result is the texts of its segments, separated by one space.
 
 **Language.** Each chunk detects its own language. Each segment carries the language of its chunk. The language of the result is the language with the most audio. The count uses the length of each chunk with no overlap. If two languages have the same amount of audio, the first one in the audio wins.
+
+##### Known limits
+
+- The texts of Whisper and of Parakeet for audio with noise or silence are not measured.
+- The merge after a cut with an overlap is not measured.
 
 #### 6.1.5 Speakers
 
@@ -733,6 +742,7 @@ The splitter finds the silences with a hysteresis of the defaults of `get_speech
 ##### Known limits
 
 - The decoder holds the upload and, on the WAV fast path, its samples in memory during the decode.
+- The hysteresis of the voice activity detector is not measured with noise.
 
 #### 6.2.6 Transcription, selection, request list and chunk scheduler
 
@@ -1032,7 +1042,7 @@ A key that is not known, a missing key or a value of the wrong type stops the se
 - The cache folder is the parent folder of the models folder. It holds two compile caches.
 - The OpenVINO model cache: a worker with RUNTIME_LAYER_CACHING (true) sets the OpenVINO property `CACHE_DIR` to `openvino_cache/` of the cache folder. A worker with the value `false` gives no `CACHE_DIR` and makes no `openvino_cache/` (section 6.2.2).
 - The compiler cache of the GPU driver: each worker sets `NEO_CACHE_DIR` to `neo_compiler_cache/` of the cache folder, if the variable is not set. RUNTIME_LAYER_CACHING has no effect on it.
-- In the default configuration file, `parakeet-gpu` has the OpenVINO model cache off (DESIGN-OI-21).
+- In the default configuration file, `parakeet-gpu` has the OpenVINO model cache off. OpenVINO 2026.4.1 on the GPU of the target host gives wrong outputs for the Parakeet encoder from the OpenVINO model cache. The encoder then compiles at each load, in about 4 s with a warm compiler cache of the GPU driver.
 - The compile cache of a Whisper model on the GPU is about the size of its weights. Thus the cache folder needs about two times the size of the models.
 - The main process writes no audio and no transcript text to the standard output.
 - The image holds only the files of the repository at the release tag. A restart of the container does not update the code. A new release and `deploy.sh` of the deployment project do.
@@ -1091,6 +1101,9 @@ The cache folder holds no data for a backup. The service downloads the models ag
 #### Known limits
 
 - The Level Zero runtime of the GPU in the image has no patch. The workers do not load it.
+- The held package of the OpenCL runtime gets no updates of the distribution.
+- The patched OpenCL runtime is not tested with more than one GPU context in one process.
+- The `tmpfs` at `HOME/.cache` with the bind mount of the cache folder below it is not verified.
 
 ### 9.2 Memory
 
@@ -1122,34 +1135,16 @@ The limit comes from these parts:
 - A stress test with 8 requests of 1.9 h each gave a maximum of 17.9 GiB, with no out-of-memory event at limits of 20, 22 and 24 GiB. The decoded audio used about 220 MiB for each hour.
 - The kernel can reclaim the file cache. It uses the rest of the limit.
 
+#### Known limits
+
+- The memory of the container with MAX_REQUEST_MEMORY full is not measured.
+
 ## 10. Open issues
 
 - **DESIGN-OI-01** — Not known: the real speaker provider, and how the scheduler plans its work on the GPU or the NPU ([#3](https://github.com/npstash/gustav_audio_service/issues/3)).
-- **DESIGN-OI-02** — Not measured: the hysteresis of the voice activity detector with noise ([#4](https://github.com/npstash/gustav_audio_service/issues/4)).
 - **DESIGN-OI-04** — A cancelled `split` does not stop the voice activity detector. Its thread runs to the end of the audio ([#5](https://github.com/npstash/gustav_audio_service/issues/5)).
-- **DESIGN-OI-05** — Whisper large-v3 returned Croatian and wrong text for one 5.6 s Polish clip. Whisper turbo was correct.
-- **DESIGN-OI-06** — Not measured: the error rate of Parakeet for Polish on a large set ([#8](https://github.com/npstash/gustav_audio_service/issues/8)).
-- **DESIGN-OI-07** — Not measured: Whisper and Parakeet with noise or silence ([#9](https://github.com/npstash/gustav_audio_service/issues/9)).
-- **DESIGN-OI-08** — Not measured: the merge after a cut with an overlap ([#10](https://github.com/npstash/gustav_audio_service/issues/10)).
-- **DESIGN-OI-09** — Not measured: the power use of the NPU against the GPU ([#11](https://github.com/npstash/gustav_audio_service/issues/11)).
-- **DESIGN-OI-10** — Not measured: the accuracy of the fp32 Parakeet model on the NPU against the GPU on a large set. Two clips gave the same text and the same word times ([#12](https://github.com/npstash/gustav_audio_service/issues/12)).
-- **DESIGN-OI-11** — Not verified: `WhisperPipeline` with `word_timestamps` and `CACHE_DIR` in one construction on the target host. The test with the mark `target` checks it ([#13](https://github.com/npstash/gustav_audio_service/issues/13)).
-- **DESIGN-OI-12** — Not verified: the `tmpfs` at `HOME/.cache` with the bind mount of the cache folder below it ([#14](https://github.com/npstash/gustav_audio_service/issues/14)).
 - **DESIGN-OI-13** — A load has no time limit. A worker that does not end its load stops the start of the service ([#7](https://github.com/npstash/gustav_audio_service/issues/7)).
-- **DESIGN-OI-14** — Not verified: the key `lang_to_id` in `generation_config.json` of the OpenVINO Whisper models of the configuration. Without it, the service uses the fixed list of Whisper large-v3 ([#15](https://github.com/npstash/gustav_audio_service/issues/15)).
-- **DESIGN-OI-15** — The api holds each upload in memory until the decode. MAX_REQUEST_MEMORY counts only the uploads of the request list. Not counted: the uploads that the api reads, before the request list accepts them, each up to MAX_UPLOAD.
-- **DESIGN-OI-16** — Not measured: the memory of the container with MAX_REQUEST_MEMORY full ([#23](https://github.com/npstash/gustav_audio_service/issues/23)).
 - **DESIGN-OI-17** — A cancellation of the event loop during a split does not close the decoded audio of that request ([#6](https://github.com/npstash/gustav_audio_service/issues/6)).
-- **DESIGN-OI-18** — The patched OpenCL runtime of the GPU (section 9.1) gets no updates of the distribution ([#18](https://github.com/npstash/gustav_audio_service/issues/18)).
-- **DESIGN-OI-20** — Not tested: the patched OpenCL runtime with more than one GPU context in one process ([#24](https://github.com/npstash/gustav_audio_service/issues/24)).
-- **DESIGN-OI-21** — OpenVINO 2026.4.1 on the GPU of the target host gives wrong outputs for the Parakeet encoder from the OpenVINO model cache ([#16](https://github.com/npstash/gustav_audio_service/issues/16)).
-  - The fault occurs in a new process that imports the blob from `CACHE_DIR`. The process that compiles and writes the blob is correct.
-  - The maximum difference of the outputs is 0.27, and the text is empty. OpenVINO raises no error.
-  - `CACHE_MODE` `OPTIMIZE_SIZE` has the same fault.
-  - The decoder with the joint network on the GPU, Parakeet on the NPU and Whisper on the GPU import correctly.
-  - Thus `parakeet-gpu` of the default configuration file has `runtime_layer_caching: false`. Without the OpenVINO model cache, the encoder compiles in about 4 s, with a warm compiler cache of the GPU driver.
-  - Compile times with no OpenVINO model cache: Whisper turbo 4.9 s, Whisper large-v3 10.0 s, Parakeet on the GPU 3.9 s, Parakeet on the NPU 23.3 s.
-  - After each update of OpenVINO, run the target test of the OpenVINO model cache with the cache of `parakeet-gpu` on. Turn the cache on again if the test passes.
 - **DESIGN-OI-22** — The read of the login of Persona DB is not designed: the configuration keys, the access of the container to the credential store, and the grants file ([#40](https://github.com/npstash/gustav_audio_service/issues/40)).
 
 ## 11. Default values
