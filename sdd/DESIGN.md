@@ -455,7 +455,7 @@ Result of the rules: a voice command waits for at most one chunk of a normal req
 - `identify`: one fingerprint for the whole audio. The result has one speaker. It needs no word times.
 - `diarize`: the provider finds who spoke when. The service uses the word times of the engine to give each speaker their text. Without word times, the status is `not_possible`.
 
-**Persona DB.** The service calls the HTTP API of gustav_persona_db by its container name in the Docker network `gustav` (PERSONA_DB_URL). The call uses basic authentication. All clients of Persona DB share one login. The service gets the login from the credential store of maya-creds. For each fingerprint:
+**Persona DB.** The service calls the HTTP API of gustav_persona_db by its container name in the Docker network `gustav` (PERSONA_DB_URL). The call uses basic authentication. All clients of Persona DB share one login. The service gets the login from the credential store of maya-creds. The read of the login is not designed (DESIGN-OI-22). For each fingerprint:
 
 1. `POST /identify` with the fingerprint and the model ID.
 2. A match: the result gets the identity, the metadata and the score. The service adds the audio of the speaker as a new sample of the identity.
@@ -960,7 +960,7 @@ sequenceDiagram
 
 ### 8.2 Configuration
 
-`config/config.yaml` of the project holds the default values. It holds no secrets. The login of Persona DB comes from the credential store (section 6.1.5).
+`config/config.yaml` of the project holds the default values. It holds no secrets. The service has one secret: the login of Persona DB (section 6.1.5). The configuration of the read of the login is not designed (DESIGN-OI-22).
 
 The service uses the first file of this list. The selected file replaces the default file: the service does not merge the files.
 
@@ -1077,7 +1077,7 @@ The cache folder holds no data for a backup. The service downloads the models ag
 4. It pushes the image `ghcr.io/npstash/gustav_audio_service:X.Y.Z` and `:latest`. The package is public.
 5. It publishes a release with the deploy bundle `gustav_audio_service-deploy-X.Y.Z.tar.gz` and `SHA256SUMS`.
 
-- The bundle holds `compose.yaml` with the image of its version, and `prepare.sh`. The project has no grants file.
+- The bundle holds `compose.yaml` with the image of its version, and `prepare.sh`. It holds no grants file. The grants for the read of the login of Persona DB are not designed (DESIGN-OI-22).
 - `deploy.sh` of the deployment project of the host downloads the bundle, checks `SHA256SUMS` and runs `prepare.sh`. Then it runs `docker compose up -d`.
 
 | Dependency | Container | Use |
@@ -1150,6 +1150,7 @@ The limit comes from these parts:
   - Thus `parakeet-gpu` of the default configuration file has `runtime_layer_caching: false`. Without the OpenVINO model cache, the encoder compiles in about 4 s, with a warm compiler cache of the GPU driver.
   - Compile times with no OpenVINO model cache: Whisper turbo 4.9 s, Whisper large-v3 10.0 s, Parakeet on the GPU 3.9 s, Parakeet on the NPU 23.3 s.
   - After each update of OpenVINO, run the target test of the OpenVINO model cache with the cache of `parakeet-gpu` on. Turn the cache on again if the test passes.
+- **DESIGN-OI-22** — The read of the login of Persona DB is not designed: the configuration keys, the access of the container to the credential store, and the grants file ([#40](https://github.com/npstash/gustav_audio_service/issues/40)).
 
 ## 11. Default values
 

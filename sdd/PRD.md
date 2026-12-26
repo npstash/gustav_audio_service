@@ -22,6 +22,7 @@
 ### Out of scope (non-goals)
 
 - The real speaker provider.
+- TLS and authentication.
 - Persona DB. It is a separate project.
 
 ## 6. Drivers
