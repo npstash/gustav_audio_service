@@ -4,7 +4,7 @@
 
 ## Terms
 
-None.
+- **target test:** A test with the mark `target`. It needs an item of the target environment.
 
 ## Test environment
 
