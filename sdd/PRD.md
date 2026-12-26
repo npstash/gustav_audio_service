@@ -2,6 +2,12 @@
 
 **SDD template version:** 2
 
+## Terms
+
+- **RAG client:** A future client. It sends long recordings, e.g. phone calls.
+- **speaker provider:** The interface to the program that makes the fingerprint of a speaker and finds who spoke when.
+- **voice client:** The client of gustav_voice_code. It sends short clips of voice commands.
+
 ## 1. Goal and context
 
 - **Vision:** The audio service changes speech to text for several clients. A client sends audio and gets the transcript. On request, the service also tells who spoke.

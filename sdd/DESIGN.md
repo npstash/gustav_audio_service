@@ -2,6 +2,36 @@
 
 **SDD template version:** 2
 
+## Terms
+
+- **backend:** The device that an engine runs on: `GPU` or `NPU`.
+- **cache folder:** The parent folder of the models folder. It also holds the compile caches.
+- **chunk:** A part of the audio of a request that a worker transcribes in one call.
+- **chunk result:** The text, the language, the segments and the words of one chunk.
+- **combined configuration:** A configuration that names two worker configurations on different backends: a primary and a guard.
+- **configuration:** A worker configuration or a combined configuration. The form field `model` of a request names it.
+- **decoded audio:** The audio of an upload as 16 kHz mono float32 PCM.
+- **engine:** A speech-to-text program that a worker runs, e.g. Whisper or Parakeet.
+- **fingerprint:** The voice fingerprint of a speaker: a value that the speaker provider makes from audio.
+- **grace time:** The time PRIORITY_GRACE (60 s) after the last chunk of a priority request. In it, the GPU takes no chunk of a normal request.
+- **guard:** The worker of a combined configuration whose model has the trait `no_hallucination`.
+- **identity:** The entry of one known speaker in Persona DB.
+- **normal request:** A request with `priority` `false`.
+- **OpenVINO model cache:** The compile cache that OpenVINO writes into its `CACHE_DIR`.
+- **overlap:** The audio at the start of a chunk that the chunk before also has.
+- **primary:** The worker of a combined configuration whose model does not have the trait `no_hallucination`.
+- **priority request:** A request with `priority` `true`. Its chunks run before the chunks of each normal request.
+- **ready request:** A request whose decode and split are done. With the preprocessing, the speech parts of its chunks are also found.
+- **repetition:** A phrase of REPEAT_WORDS (6) words that occurs more than REPEAT_MAX (3) times in a chunk result.
+- **silence:** A pause of MIN_SILENCE (0.3 s) or longer.
+- **slot:** The place of one running chunk on a backend. The chunk scheduler has two slots: the GPU and the NPU.
+- **speaker provider:** The interface to the program that makes the fingerprint of a speaker and finds who spoke when.
+- **speech part:** A part of a chunk that the voice activity detector gives as speech.
+- **target test:** A test with the mark `target`. It needs an item of the target environment.
+- **time map:** The map from the times of the joined speech parts of a chunk back to the times of the chunk.
+- **trait:** A word that the configuration file gives to a model. The code reads `no_hallucination`: the model writes no text in silence and no repetitions.
+- **worker configuration:** A configuration that fixes the engine, the model and the backend of one worker.
+
 ## 1. Constraints
 
 ### 1.1 Design constraints
@@ -39,7 +69,7 @@ flowchart TD
 
 - **Voice client:** sends short clips of voice commands. It needs the answer fast.
 - **RAG client:** sends long recordings, e.g. phone calls. It has no time limit.
-- **Persona DB:** holds the voice fingerprints and the metadata of each identity.
+- **Persona DB:** holds the voice fingerprints and the metadata of each identity. The relation to it is not implemented: DESIGN-OI-22.
 - **Hugging Face:** the source of the models.
 
 ## 4. Containers (C4 level 2)
@@ -124,8 +154,8 @@ flowchart TD
 - **chunk scheduler:** decides which request gets its next chunk on a free slot (section 6.1.3).
 - **worker pool:** starts the worker processes, sends chunks, gets results, starts a worker again after a failure, runs a failed chunk again one time (section 6.2.3).
 - **merger:** joins the chunk results in the order of the chunks (section 6.1.4).
-- **speakers:** the speaker provider and the build of the dialogue (section 6.1.5).
-- **persona client:** the calls to Persona DB.
+- **speakers:** the speaker provider and the build of the dialogue (section 6.1.5). Not implemented: DESIGN-OI-22.
+- **persona client:** the calls to Persona DB. Not implemented: DESIGN-OI-22.
 - **job store:** the jobs and their results, in memory.
 - **transcription:** the owner of each request from its acceptance to its result: selection, request list, decode, split, preprocessing, chunk scheduler, worker pool, chunk results, merge (section 6.2.6).
 
@@ -223,7 +253,7 @@ The result has no word list. The service uses word times only inside. Each time 
 | `413` | `invalid_request_error` | `request_memory_exceeded` | An upload or decoded audio that does not fit into the free memory of the request (section 6.1.3). |
 | `429` | `rate_limit_error` | `request_list_full` | The request list is full. The answer has the header `Retry-After`. |
 | `500` | `server_error` | `chunk_failed` | A chunk failed two times (see "Failures"). |
-| `500` | `server_error` | `internal_error` | Each other error of a request, e.g. a stopped worker pool. The service logs the error. |
+| `500` | `server_error` | `internal_error` | Each other error of a request, e.g. a stopped worker pool. |
 | `503` | `server_error` | `service_stopping` | The service stops (section 6.1.6). A synchronous request that waits gets this answer too. |
 | `404` | `invalid_request_error` | `unknown_url` | A path with no operation. |
 | `405` | `invalid_request_error` | `method_not_allowed` | A method that the path does not have. |
@@ -439,10 +469,12 @@ Result of the rules: a voice command waits for at most one chunk of a normal req
 
 #### 6.1.5 Speakers
 
+Not implemented: DESIGN-OI-22.
+
 - `identify`: one fingerprint for the whole audio. The result has one speaker. It needs no word times.
 - `diarize`: the provider finds who spoke when. The service uses the word times of the engine to give each speaker their text. Without word times, the status is `not_possible`.
 
-**Persona DB.** For each fingerprint the service calls Persona DB ([DESIGN of Persona DB](https://github.com/npstash/gustav_persona_db/blob/main/sdd/DESIGN.md), section 6.1.1):
+**Persona DB.** For each fingerprint the service calls the HTTP API of gustav_persona_db:
 
 1. `POST /identify` with the fingerprint and the model ID.
 2. A match: the result gets the identity, the metadata and the score. The service adds the audio of the speaker as a new sample of the identity.
@@ -500,6 +532,8 @@ The container gives the stop CONTAINER_STOP_GRACE (30 s) before Docker kills the
 The value types and the errors of sections 6.2.2 and 6.2.3 are in the module `shared.py`. It imports no other module of the service.
 
 #### 6.2.1 Speaker provider
+
+Not implemented: DESIGN-OI-22.
 
 The configuration value SPEAKER_PROVIDER (`none`) selects it. The interface has two functions:
 
@@ -699,10 +733,14 @@ The splitter finds the silences with a hysteresis of the defaults of `get_speech
 **Use by the request owner.** The transcription (section 6.2.6) does these steps for each request:
 
 1. `decode` the upload with the maximum number of samples of the request. `DecodeError` gives `400` `decode_failed`. `AudioLimitError` gives `413` `request_memory_exceeded`.
-2. `split` the audio with `max_chunk_s` of the configuration. With `audio_preprocessing`, find the speech parts of each chunk (sections 6.1.4 and 7.3).
+2. `split` the audio with `max_chunk_s` of the configuration. With `audio_preprocessing`, find the speech parts of each chunk (section 6.1.4, KF-03).
 3. For each chunk in the order of the audio, `read` its audio and give it to `run` of the worker pool (section 6.2.3).
 4. `merge` the chunk results in the order of the chunks.
 5. `close` the audio in each case.
+
+##### Known limits
+
+- The decoder holds the upload and, on the WAV fast path, its samples in memory during the decode.
 
 #### 6.2.6 Transcription, selection, request list and chunk scheduler
 
@@ -898,8 +936,9 @@ sequenceDiagram
 ### KF-05 — Speakers of a recording
 
 - **Story, requirements or operations:** `POST /v1/audio/transcriptions`, `POST /v1/audio/jobs`
+- **Not implemented:** DESIGN-OI-22
 
-The flow for `speakers` `identify` (section 6.1.5). The speakers are not implemented (DESIGN-OI-22).
+The flow for `speakers` `identify` (section 6.1.5).
 
 ```mermaid
 sequenceDiagram
@@ -1003,7 +1042,7 @@ A key that is not known, a missing key or a value of the wrong type stops the se
 - The compiler cache of the GPU driver: each worker sets `NEO_CACHE_DIR` to `neo_compiler_cache/` of the cache folder, if the variable is not set. RUNTIME_LAYER_CACHING has no effect on it.
 - In the default configuration file, `parakeet-gpu` has the OpenVINO model cache off (DESIGN-OI-21).
 - The compile cache of a Whisper model on the GPU is about the size of its weights. Thus the cache folder needs about two times the size of the models.
-- The main process writes one log line for each request to the standard output: the method, the path, the status (or `cancelled`) and the time. The line has no audio and no transcript text. The level is INFO.
+- The main process writes no audio and no transcript text to the standard output.
 - The image holds only the files of the repository at the release tag. A restart of the container does not update the code. A new release and `deploy.sh` of the deployment project do.
 - `compose.yaml` of this project defines the container, with the restart policy `unless-stopped`. It names the image `ghcr.io/npstash/gustav_audio_service:<version>`. The deployment project of the host can add a `compose.override.yaml`.
 - The service downloads its models at the start, if they are not in the models folder. `run.sh download` does the same download. A failed download stops the service with an exit code that is not zero.
@@ -1057,6 +1096,10 @@ The cache folder holds no data for a backup. The service downloads the models ag
 | Silero VAD v6.2 (if-less ONNX), OpenVINO | Main process | Split at a silence, speech parts for the preprocessing |
 | Intel NPU driver (user space) | Workers | NPU |
 
+#### Known limits
+
+- The Level Zero runtime of the GPU in the image has no patch. The workers do not load it.
+
 ### 9.2 Memory
 
 Measured on the target host (section 9.1) with the default set, one process for each configuration, idle after the load:
@@ -1091,7 +1134,6 @@ The limit comes from these parts:
 
 - **DESIGN-OI-01** — Not known: the real speaker provider, and how the scheduler plans its work on the GPU or the NPU ([#3](https://github.com/npstash/gustav_audio_service/issues/3)).
 - **DESIGN-OI-02** — Not measured: the hysteresis of the voice activity detector with noise ([#4](https://github.com/npstash/gustav_audio_service/issues/4)).
-- **DESIGN-OI-03** — The decoder holds the upload and, on the WAV fast path, its samples in memory during the decode.
 - **DESIGN-OI-04** — A cancelled `split` does not stop the voice activity detector. Its thread runs to the end of the audio ([#5](https://github.com/npstash/gustav_audio_service/issues/5)).
 - **DESIGN-OI-05** — Whisper large-v3 returned Croatian and wrong text for one 5.6 s Polish clip. Whisper turbo was correct.
 - **DESIGN-OI-06** — Not measured: the error rate of Parakeet for Polish on a large set ([#8](https://github.com/npstash/gustav_audio_service/issues/8)).
@@ -1107,7 +1149,6 @@ The limit comes from these parts:
 - **DESIGN-OI-16** — Not measured: the memory of the container with MAX_REQUEST_MEMORY full ([#23](https://github.com/npstash/gustav_audio_service/issues/23)).
 - **DESIGN-OI-17** — A cancellation of the event loop during a split does not close the decoded audio of that request ([#6](https://github.com/npstash/gustav_audio_service/issues/6)).
 - **DESIGN-OI-18** — The patched OpenCL runtime of the GPU (section 9.1) gets no updates of the distribution ([#18](https://github.com/npstash/gustav_audio_service/issues/18)).
-- **DESIGN-OI-19** — The Level Zero runtime of the GPU in the image has no patch. The workers do not load it.
 - **DESIGN-OI-20** — Not tested: the patched OpenCL runtime with more than one GPU context in one process ([#24](https://github.com/npstash/gustav_audio_service/issues/24)).
 - **DESIGN-OI-21** — OpenVINO 2026.4.1 on the GPU of the target host gives wrong outputs for the Parakeet encoder from the OpenVINO model cache ([#16](https://github.com/npstash/gustav_audio_service/issues/16)).
   - The fault occurs in a new process that imports the blob from `CACHE_DIR`. The process that compiles and writes the blob is correct.
