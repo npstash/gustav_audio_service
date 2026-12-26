@@ -1,0 +1,35 @@
+# Product Requirements Document (PRD) — Audio service
+
+**SDD template version:** 2
+
+## 1. Goal and context
+
+- **Vision:** The audio service changes speech to text for several clients. A client sends audio and gets the transcript. On request, the service also tells who spoke.
+
+## 4. Scope
+
+### In scope
+
+- Speech to text for the audio that a client uploads: short clips of voice commands and long recordings, e.g. phone calls.
+- On request, the speakers of the audio.
+
+### Out of scope (non-goals)
+
+- The real speaker provider.
+- TLS and authentication.
+- Persona DB. It is a separate project.
+
+## 6. Drivers
+
+- **D-01** — Several clients use one service for speech to text: the voice client and the RAG client.
+- **D-02** — The voice client sends voice commands. It needs the answer fast.
+- **D-03** — The RAG client sends long recordings. It has no time limit.
+- **D-04** — The service shares one GPU and one NPU between all requests.
+
+## 7. Constraints
+
+- **C-01** — A client uploads its audio. The service needs no mounted media folder.
+
+## 8. Open issues
+
+None.
