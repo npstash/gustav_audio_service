@@ -56,7 +56,7 @@ flowchart TD
 
 - **Voice client:** sends short clips of voice commands. It needs the answer fast.
 - **RAG client:** sends long recordings, e.g. phone calls. It has no time limit.
-- **Persona DB:** holds the voice fingerprints and the metadata of each identity. The relation to it is not implemented: DESIGN-OI-22.
+- **Persona DB:** holds the voice fingerprints and the metadata of each identity.
 - **Hugging Face:** the source of the models.
 
 ## 4. Containers (C4 level 2)
@@ -141,8 +141,8 @@ flowchart TD
 - **chunk scheduler:** decides which request gets its next chunk on a free slot (section 6.1.3).
 - **worker pool:** starts the worker processes, sends chunks, gets results, starts a worker again after a failure, runs a failed chunk again one time (section 6.2.3).
 - **merger:** joins the chunk results in the order of the chunks (section 6.1.4).
-- **speakers:** the speaker provider and the build of the dialogue (section 6.1.5). Not implemented: DESIGN-OI-22.
-- **persona client:** the calls to Persona DB. Not implemented: DESIGN-OI-22.
+- **speakers:** the speaker provider and the build of the dialogue (section 6.1.5).
+- **persona client:** the calls to Persona DB.
 - **job store:** the jobs and their results, in memory.
 - **transcription:** the owner of each request from its acceptance to its result: selection, request list, decode, split, preprocessing, chunk scheduler, worker pool, chunk results, merge (section 6.2.6).
 
@@ -202,7 +202,7 @@ The body is `multipart/form-data`. Other content types give `400` `invalid_value
 - The service changes `language` to lowercase. Each worker of the configuration must know the language (section 6.1.2). The engine provider of the worker gives its languages (section 6.2.2).
 - A text field is at most MAX_FIELD (64 KiB). A longer field gives `400` `invalid_value`.
 - The body is at most MAX_UPLOAD (300 MB) and FORM_OVERHEAD (1 MiB). One MB of MAX_UPLOAD is 1 048 576 bytes.
-- The service accepts each value of `speakers`. The result has no speaker fields: the speakers are not implemented (DESIGN-OI-22).
+- `speakers` `identify` and `diarize` give the speakers of the result (section 6.1.5).
 
 A function that the worker of the request does not support is not an error. The result says that it was not possible. A `prompt` for a worker with no `prompt` capability has no effect. If the worker of the request, or the primary of a combined configuration, has no `prompt` capability, the result gets a warning with the code `prompt_ignored`. A guard without the capability gives no warning: the text comes from the primary.
 
@@ -451,8 +451,6 @@ Result of the rules: a voice command waits for at most one chunk of a normal req
 
 #### 6.1.5 Speakers
 
-Not implemented: DESIGN-OI-22.
-
 - `identify`: one fingerprint for the whole audio. The result has one speaker. It needs no word times.
 - `diarize`: the provider finds who spoke when. The service uses the word times of the engine to give each speaker their text. Without word times, the status is `not_possible`.
 
@@ -514,8 +512,6 @@ The container gives the stop CONTAINER_STOP_GRACE (30 s) before Docker kills the
 The value types and the errors of sections 6.2.2 and 6.2.3 are in the module `shared.py`. It imports no other module of the service.
 
 #### 6.2.1 Speaker provider
-
-Not implemented: DESIGN-OI-22.
 
 The configuration value SPEAKER_PROVIDER (`none`) selects it. The interface has two functions:
 
@@ -931,7 +927,6 @@ sequenceDiagram
 ### KF-05 — Speakers of a recording
 
 - **Story, requirements or operations:** `POST /v1/audio/transcriptions`, `POST /v1/audio/jobs`
-- **Not implemented:** DESIGN-OI-22
 
 The flow for `speakers` `identify` (section 6.1.5).
 
@@ -1153,7 +1148,6 @@ The limit comes from these parts:
   - Thus `parakeet-gpu` of the default configuration file has `runtime_layer_caching: false`. Without the OpenVINO model cache, the encoder compiles in about 4 s, with a warm compiler cache of the GPU driver.
   - Compile times with no OpenVINO model cache: Whisper turbo 4.9 s, Whisper large-v3 10.0 s, Parakeet on the GPU 3.9 s, Parakeet on the NPU 23.3 s.
   - After each update of OpenVINO, run the target test of the OpenVINO model cache with the cache of `parakeet-gpu` on. Turn the cache on again if the test passes.
-- **DESIGN-OI-22** — Not implemented: the speakers of section 6.1.5 ([#1](https://github.com/npstash/gustav_audio_service/issues/1), [#2](https://github.com/npstash/gustav_audio_service/issues/2), [#3](https://github.com/npstash/gustav_audio_service/issues/3)).
 
 ## 11. Default values
 
