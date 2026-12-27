@@ -87,7 +87,7 @@ The test data is in `tests/data/`.
 | DESIGN 6.2.5: Voice activity detector | `tests/test_vad.py` |
 | DESIGN 6.2.5: Merger | `tests/test_merger.py` |
 | DESIGN 6.2.6: Transcription service | `tests/test_service.py::test_selection_errors_raise_at_once_and_add_no_request`, `tests/test_service.py::test_request_list_limits`, `tests/test_service.py::test_close_cancels_each_request_and_rejects_a_later_submit`, `tests/test_service.py::test_a_configuration_without_a_worker_is_rejected` |
-| DESIGN 6.2.6: Request handle | `tests/test_service.py::test_progress_state_language_and_result`, `tests/test_service.py::test_cancel_of_a_request_with_a_running_chunk`, `tests/test_service.py::test_cancel_during_the_decode_and_during_the_split`, `tests/test_service.py::test_the_audio_is_closed_after_a_decode_or_split_failure` |
+| DESIGN 6.2.6: Request handle | `tests/test_service.py::test_progress_state_language_and_result`, `tests/test_service.py::test_cancel_of_a_request_with_a_running_chunk`, `tests/test_service.py::test_cancel_during_the_decode_and_during_the_split`, `tests/test_service.py::test_the_audio_is_closed_after_a_decode_or_split_failure`, STP-OI-02 |
 | DESIGN 6.2.6: Errors | `tests/test_api_forms.py::test_error_body_and_service_error`, `tests/test_selection.py::test_selection_errors_have_the_codes_of_the_design` |
 | DESIGN 6.2.6: Selection | `tests/test_selection.py` |
 | DESIGN 6.2.6: Request list | `tests/test_service.py::test_request_list_limits`, `tests/test_service.py::test_the_request_list_rejects_limits_that_are_not_valid`, `tests/test_service.py::test_the_memory_of_the_request_list_has_a_limit_with_a_reserve_for_priority`, `tests/test_service.py::test_an_upload_over_the_free_memory_of_its_class_is_not_accepted`, `tests/test_service.py::test_a_decode_that_ends_after_another_decode_checks_the_limit_again` |
@@ -147,3 +147,4 @@ Preconditions:
 ## Open issues
 
 - **STP-OI-01** — No test: the speakers of DESIGN 6.1.5 and DESIGN 6.2.1 ([#37](https://github.com/npstash/gustav_audio_service/issues/37)).
+- **STP-OI-02** — No test: a cancellation of the event loop during a split closes the decoded audio of that request, DESIGN 6.2.6 ([#6](https://github.com/npstash/gustav_audio_service/issues/6)).
