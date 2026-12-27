@@ -1129,7 +1129,7 @@ The limit comes from these parts:
 ## 10. Open issues
 
 - **DESIGN-OI-01** — Not known: the real speaker provider, and how the scheduler plans its work on the GPU or the NPU ([#3](https://github.com/npstash/gustav_audio_service/issues/3)).
-- **DESIGN-OI-04** — A cancelled `split` does not stop the voice activity detector. Its thread runs to the end of the audio ([#5](https://github.com/npstash/gustav_audio_service/issues/5)).
+- **DESIGN-OI-04** — The design has no stop of a split. After the cancellation of a request, the voice activity detector of the split runs in its thread to the end of the audio ([#5](https://github.com/npstash/gustav_audio_service/issues/5)).
 - **DESIGN-OI-13** — A load has no time limit. A worker that does not end its load stops the start of the service ([#7](https://github.com/npstash/gustav_audio_service/issues/7)).
 - **DESIGN-OI-22** — The read of the login of Persona DB is not designed: the configuration keys, the access of the container to the credential store, and the grants file ([#40](https://github.com/npstash/gustav_audio_service/issues/40)).
 
