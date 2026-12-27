@@ -3,7 +3,8 @@
 For each worker configuration of the default configuration file with the cache on, a new process
 compiles the model and writes the blob. A second new process imports the blob. Both must give the
 same text. The mark target deselects the test by default (pytest.ini). Run it on the target host
-with the models in the models folder: ./run.sh test -m target_nuc15
+with the models in the models folder:
+./run.sh test -m "target and not target_ffmpeg and not target_vad_model"
 """
 
 import multiprocessing
@@ -58,7 +59,6 @@ def _in_new_process(provider_class: type[EngineProvider], model_folder: Path, ba
 
 
 @pytest.mark.target
-@pytest.mark.target_nuc15
 @pytest.mark.parametrize("configuration_id", CACHED_WORKERS)
 def test_a_new_process_gives_the_same_text_from_the_openvino_model_cache(
     configuration_id: str, fresh_cache_dir: Path

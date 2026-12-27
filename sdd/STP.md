@@ -102,7 +102,7 @@ The test data is in `tests/data/`.
 
 - **Framework:** pytest
 - **Command:** `run.sh test -m target`
-- **Marks:** `target`. Each target test has this mark and one of these marks. The mark of the target host needs its Intel GPU, its NPU and the downloaded models in the models folder. `target_ffmpeg` needs ffmpeg on the `PATH`. `target_vad_model` needs the downloaded model `silero-vad` in the models folder. `pytest.ini` defines the marks. An unknown mark is an error.
+- **Marks:** `target`. Each target test has this mark. A test with only this mark needs the Intel GPU and the NPU of the target host and the downloaded models in the models folder. A test that has also `target_ffmpeg` needs only ffmpeg on the `PATH`. A test that has also `target_vad_model` needs only the downloaded model `silero-vad` in the models folder. `pytest.ini` defines the marks. An unknown mark is an error.
 - **Needs:** the target host. A target test fails if its model is not in the models folder.
 
 | Item | Tests |

@@ -1,7 +1,8 @@
 """Tests of the engine provider parakeet with the real model on the GPU and the NPU of the target host.
 
 The mark target deselects them by default (pytest.ini). Run them on the target host with the models
-in the models folder: ./run.sh test -m target_nuc15
+in the models folder:
+./run.sh test -m "target and not target_ffmpeg and not target_vad_model"
 """
 
 import re
@@ -49,7 +50,6 @@ def _read_wav(path: Path) -> numpy.ndarray[tuple[int], numpy.dtype[numpy.float32
 
 
 @pytest.mark.target
-@pytest.mark.target_nuc15
 @pytest.mark.parametrize("configuration_id", ["parakeet-gpu", "parakeet-npu"])
 def test_parakeet_loads_and_transcribes(configuration_id: str, fresh_cache_dir: Path) -> None:
     config = load_config()
