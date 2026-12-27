@@ -6,16 +6,24 @@ free port of 127.0.0.1.
 
 import asyncio
 import dataclasses
-from collections.abc import Sequence
+import io
+import os
+import sys
+import wave
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 
 import aiohttp
+import numpy
 import pytest
 
+import fake_ffmpeg
 from fake_pipeline import FakeDecoder, FakeSplitter, upload
 from fake_vad import FakeVad
 from fake_worker_pool import CAPABILITIES, FakeWorkerPool
 from gustav_audio_service.config import Config, EngineConfig, ModelSource, ServerConfig, load_config
+from gustav_audio_service.main.ffmpeg_decoder import FfmpegDecoder
 from gustav_audio_service.main.merger import OverlapMerger
 from gustav_audio_service.main.server import EXIT_FAILURE, EXIT_OK, Components, serve
 from gustav_audio_service.shared import WorkerLoadError
@@ -31,6 +39,42 @@ class FailingPool(FakeWorkerPool):
     async def start(self) -> None:
         self.stopped = True
         raise WorkerLoadError(A_GPU, "fake load failure")
+
+
+@contextmanager
+def _recorded_writes() -> Iterator[set[Path]]:
+    """Give the path of each file that this process opens for a write or makes, and of each new folder."""
+    paths: set[Path] = set()
+    active = True
+
+    def hook(event: str, args: tuple[object, ...]) -> None:
+        if not active or event not in ("open", "os.mkdir", "sqlite3.connect"):
+            return
+        path = args[0]
+        if event == "open":
+            flags = args[2]
+            if not isinstance(flags, int) or not flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT):
+                return
+        # The bytecode of a first import is no state of the service.
+        if isinstance(path, (str, bytes, os.PathLike)) and ".pyc" not in os.fsdecode(path):
+            paths.add(Path(os.fsdecode(path)).absolute())
+
+    # Python cannot remove an audit hook: after the block, it does nothing.
+    sys.addaudithook(hook)
+    try:
+        yield paths
+    finally:
+        active = False
+
+
+def _wav() -> bytes:
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as writer:
+        writer.setnchannels(1)
+        writer.setsampwidth(2)
+        writer.setframerate(16000)
+        writer.writeframes(numpy.zeros(1600, dtype="<i2").tobytes())
+    return buffer.getvalue()
 
 
 def _config() -> Config:
@@ -144,6 +188,48 @@ def test_serve_does_not_open_when_the_stop_comes_during_the_load(tmp_path: Path)
         assert pool.started and pool.stopped
 
     asyncio.run(asyncio.wait_for(main(), TEST_TIMEOUT_S))
+
+
+def test_the_service_writes_only_the_temporary_audio(tmp_path: Path) -> None:
+    folder = tmp_path / "audio"
+    decoder = FfmpegDecoder(folder, concurrency=1, command=fake_ffmpeg.command(tmp_path / "ffmpeg.log"))
+
+    async def main() -> None:
+        pool = FakeWorkerPool({A_GPU: CAPABILITIES, A2_GPU: CAPABILITIES}, auto_complete=True)
+        components = dataclasses.replace(_components(tmp_path, pool, []), decoder=decoder)
+        stop = asyncio.Event()
+        addresses: asyncio.Future[Sequence[str]] = asyncio.get_running_loop().create_future()
+        task = asyncio.create_task(serve(_config(), components, stop, addresses.set_result))
+        base = f"http://{(await addresses)[0]}"
+
+        def form(audio: bytes) -> aiohttp.FormData:
+            data = aiohttp.FormData()
+            data.add_field("file", audio, filename="audio")
+            data.add_field("model", A_GPU)
+            return data
+
+        async with aiohttp.ClientSession() as session:
+            async with session.post(f"{base}/v1/audio/transcriptions", data=form(audio=b"not a WAV file")) as response:
+                assert response.status == 200
+            async with session.post(f"{base}/v1/audio/jobs", data=form(audio=_wav())) as response:
+                assert response.status == 202
+                job_url = f"{base}/v1/audio/jobs/{(await response.json())['id']}"
+            status = ""
+            while status != "done":
+                async with session.get(job_url) as response:
+                    status = (await response.json())["status"]
+                assert status in ("queued", "running", "done")
+                await asyncio.sleep(0.001)
+            # The service still gives the result of the job, and no file is left.
+            assert list(folder.iterdir()) == []
+        stop.set()
+        assert await task == EXIT_OK
+
+    with _recorded_writes() as paths:
+        asyncio.run(asyncio.wait_for(main(), TEST_TIMEOUT_S))
+    audio = {path for path in paths if path.parent == folder}
+    assert audio
+    assert paths - audio - {Path(os.devnull)} == set()
 
 
 @pytest.mark.parametrize("failure", ["vad", "pool"])

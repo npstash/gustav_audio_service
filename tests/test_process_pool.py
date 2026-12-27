@@ -134,6 +134,25 @@ def test_a_failed_chunk_runs_again_on_a_new_worker(tmp_path: Path, behaviour: fl
     _with_started(_pool(_spec(tmp_path)), body)
 
 
+def test_a_failed_chunk_runs_again_before_a_chunk_that_waits(tmp_path: Path) -> None:
+    async def body(pool: ProcessWorkerPool) -> None:
+        ended: list[str] = []
+
+        async def run(name: str, behaviour: float) -> None:
+            await pool.run("fake-gpu", fake_engine.chunk(behaviour), None, None)
+            ended.append(name)
+
+        failed = asyncio.create_task(run(name="failed", behaviour=fake_engine.HANG_ONCE))
+        await asyncio.sleep(0.3)
+        # The first chunk hangs until its timeout. This chunk waits for the worker at the time of the failure.
+        waiting = asyncio.create_task(run(name="waiting", behaviour=fake_engine.OK))
+        await asyncio.gather(failed, waiting)
+        assert ended == ["failed", "waiting"]
+        assert len(fake_engine.loads(tmp_path)) == 2
+
+    _with_started(_pool(_spec(tmp_path)), body)
+
+
 @pytest.mark.parametrize(
     ("behaviour", "reason"),
     [
