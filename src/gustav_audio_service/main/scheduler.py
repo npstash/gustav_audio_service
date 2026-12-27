@@ -45,15 +45,15 @@ class ChunkScheduler:
         """
         if self._busy[backend] is not None:
             return None
-        # Rule 1: each slot stays locked while a chunk of a priority request runs, also after its end.
+        # The priority rule: each slot stays locked while a chunk of a priority request runs, also after its end.
         if self._priority_running > 0:
             return None
         listed = self._requests.requests
-        # Rule 1: the oldest priority request is in work from its acceptance, also during its decode.
+        # The priority rule: the oldest priority request is in work from its acceptance, also during its decode.
         for request in listed:
             if request.request_class is RequestClass.PRIORITY:
                 return request if self._can_start(request, backend) else None
-        # Rule 3: a normal request that started keeps its slot against the other normal requests.
+        # The normal rule: a normal request that started keeps its slot against the other normal requests.
         holder = self._holders.get(backend)
         if holder is not None:
             return holder if self._can_start_normal(holder, backend) else None
@@ -76,8 +76,8 @@ class ChunkScheduler:
     def _can_start_normal(self, request: Request, backend: str) -> bool:
         """Return True if a chunk of the normal request can start now.
 
-        Rule 2: in the grace time, no chunk of a normal request starts on the GPU. Rule 3: a slot
-        that another normal request keeps is not free for it.
+        The grace rule: in the grace time, no chunk of a normal request starts on the GPU. The normal
+        rule: a slot that another normal request keeps is not free for it.
         """
         if request.request_class is not RequestClass.NORMAL or not self._can_start(request, backend):
             return False
