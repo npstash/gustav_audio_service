@@ -507,12 +507,12 @@ The container gives the stop CONTAINER_STOP_GRACE (30 s) before Docker kills the
 | request list | Add a request, the limits, the state of each request (section 6.2.6) | transcription, chunk scheduler |
 | chunk scheduler | The request of the next chunk on a free slot (sections 6.1.3, 6.2.6) | transcription |
 | worker pool | Start the workers, the capabilities and languages, run a chunk on a worker, restart a worker, stop (section 6.2.3) | transcription, api |
-| worker | The messages on the pipe (section 6.2.4) | worker pool |
+| worker loop | The messages on the pipe (section 6.2.4) | worker pool |
 | merger | Chunk results in, the result of the request out (sections 6.1.4, 6.2.5) | transcription |
 | speakers | The speakers of a request (section 6.1.5) | api |
 | persona client | The calls to Persona DB (section 6.1.5) | speakers |
 | job store | Store, read and delete a job and its result (`main/jobs.py`) | api |
-| engine provider | Load a model, transcribe a chunk (section 6.2.2) | worker |
+| engine provider | Load a model, transcribe a chunk (section 6.2.2) | worker loop |
 
 The value types and the errors of sections 6.2.2 and 6.2.3 are in the module `shared.py`. It imports no other module of the service.
 

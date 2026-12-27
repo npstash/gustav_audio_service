@@ -61,9 +61,11 @@ None.
 | DESIGN 6.2: chunk scheduler | Main process | chunk scheduler | `src/gustav_audio_service/main/clock.py` |
 | DESIGN 6.2: worker pool | Main process | worker pool | `src/gustav_audio_service/main/worker_pool.py` |
 | DESIGN 6.2: worker pool | Main process | worker pool | `src/gustav_audio_service/main/process_pool.py` |
-| DESIGN 6.2: worker | Worker | worker loop | `src/gustav_audio_service/worker/process.py` |
-| DESIGN 6.2: worker | Worker | worker loop | `src/gustav_audio_service/worker/messages.py` |
+| DESIGN 6.2: worker loop | Worker | worker loop | `src/gustav_audio_service/worker/process.py` |
+| DESIGN 6.2: worker loop | Worker | worker loop | `src/gustav_audio_service/worker/messages.py` |
 | DESIGN 6.2: merger | Main process | merger | `src/gustav_audio_service/main/merger.py` |
+| DESIGN 6.2: speakers | Main process | speakers | TRACE-OI-01 |
+| DESIGN 6.2: persona client | Main process | persona client | TRACE-OI-01 |
 | DESIGN 6.2: job store | Main process | job store | `src/gustav_audio_service/main/jobs.py` |
 | DESIGN 6.2: engine provider | Worker | engine provider | `src/gustav_audio_service/worker/engine.py` |
 | DESIGN 6.2: engine provider | Worker | engine provider | `src/gustav_audio_service/worker/whisper.py` |
