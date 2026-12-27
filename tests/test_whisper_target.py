@@ -1,7 +1,8 @@
 """Test of the engine provider whisper with a real model on the GPU of the target host.
 
 The mark target deselects it by default (pytest.ini). Run it on the target host with the models
-in the models folder: ./run.sh test -m target_nuc15
+in the models folder:
+./run.sh test -m "target and not target_ffmpeg and not target_vad_model"
 """
 
 from pathlib import Path
@@ -19,7 +20,6 @@ CONFIGURATION_ID: str = "whisper-turbo-gpu"
 
 
 @pytest.mark.target
-@pytest.mark.target_nuc15
 def test_whisper_loads_on_the_gpu_and_transcribes(fresh_cache_dir: Path) -> None:
     config = load_config()
     configuration = config.worker_configurations[CONFIGURATION_ID]
