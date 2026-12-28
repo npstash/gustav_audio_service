@@ -6,15 +6,15 @@
 
 | Item | Value |
 | --- | --- |
-| Commit | 8cb686eb2cac |
-| Version of the image `gustav_audio_service` | 0.0.6 |
-| Date of the test run | 2026-12-26 |
+| Commit | 93a1b3477a82 |
+| Version of the image `gustav_audio_service` | 0.0.7 |
+| Date of the test run | 2026-12-28 |
 
 ## 2. Results
 
 | Test framework | Tests passed |
 | --- | --- |
-| pytest | 405 |
+| pytest | 407 |
 
 ### 2.1 Failed tests
 
@@ -51,7 +51,7 @@ None.
 | `src/gustav_audio_service/main/api.py` | 98 % |
 | `src/gustav_audio_service/main/chunk_results.py` | 99 % |
 | `src/gustav_audio_service/main/chunks.py` | 100 % |
-| `src/gustav_audio_service/main/clock.py` | 92 % |
+| `src/gustav_audio_service/main/clock.py` | 100 % |
 | `src/gustav_audio_service/main/decoder.py` | 100 % |
 | `src/gustav_audio_service/main/errors.py` | 100 % |
 | `src/gustav_audio_service/main/ffmpeg_decoder.py` | 96 % |

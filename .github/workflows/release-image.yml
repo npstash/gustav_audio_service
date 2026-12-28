@@ -49,7 +49,7 @@ jobs:
           ACTOR: ${{ github.actor }}
         run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
       # The base image floats: pull its tag, then build from the digest of the pulled image.
-      # The label gustav.base.image of the image thus records the digest.
+      # The labels org.opencontainers.image.base.* record the tag and the digest.
       - name: Build the image
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -58,13 +58,15 @@ jobs:
           base_tag="$(sed -n 's/^ARG[[:space:]]\{1,\}BASE_IMAGE=//p' Dockerfile | head -n 1)"
           docker pull -q "$base_tag"
           base_ref="$base_tag@$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$base_tag" \
-              | sed -n "s|^${base_tag%:*}@||p" | head -n 1)"
+              | sed -n 's|^.*@||p' | head -n 1)"
           [[ "$base_ref" == *@sha256:* ]] || { echo "The digest of $base_tag is unknown." >&2; exit 1; }
           docker build \
               --build-arg "BASE_IMAGE=$base_ref" \
               --build-arg "BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
               --build-arg "COMMIT=$(git rev-parse --short=12 HEAD)" \
               --label "org.opencontainers.image.source=$REPOSITORY" \
+              --label "org.opencontainers.image.base.name=${base_ref%@*}" \
+              --label "org.opencontainers.image.base.digest=${base_ref#*@}" \
               --label "org.opencontainers.image.version=$VERSION" \
               -t "$IMAGE:$VERSION" -t "$IMAGE:latest" \
               -f Dockerfile .

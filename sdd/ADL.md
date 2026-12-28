@@ -179,3 +179,4 @@ The commit ID of each entry below is the last commit of voice_code at the time o
 - 20261221-03 Nestor 4adb38bcb6ea The default address of Persona DB is its container name gustav_persona_db
 - 20261222-01 Nestor 9dbb333240bb The grants file of the credential daemon is maya-creds-vaultkeeper-daemon-grants.yaml after the rename of the project to maya-creds; no old name is accepted; this replaces 20261211-02
 - 20261226-01 Nestor d7760d8dd793 The service calls Persona DB by its container name in the Docker network gustav with basic authentication; all clients of Persona DB share one login; this changes 20261211-02
+- 20261228-01 Opus-5.6/Nestor 93a1b3477a82 The image records its base image in the standard labels org.opencontainers.image.base.name and org.opencontainers.image.base.digest; this replaces the label gustav.base.image
