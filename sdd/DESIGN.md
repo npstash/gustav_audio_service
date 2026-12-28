@@ -1014,7 +1014,7 @@ A key that is not known, a missing key or a value of the wrong type stops the se
 ### 9.1 Container
 
 - One Docker container `gustav_audio_service` on the target host, in the Docker network `gustav`. The container publishes no port (DC-05). The service listens on each address of SERVICE_HOST (`0.0.0.0`: each address of the container), port SERVICE_PORT (38445). Each container in the network `gustav` can use the service as `gustav_audio_service:38445`.
-- The base image is `ubuntu:26.04`, by tag. The release workflow pulls the tag and builds from its digest; the label `gustav.base.image` holds the tag with the digest. Each build upgrades the apt packages from the live Ubuntu archive. Python 3.14, ffmpeg and the Level Zero runtime of the GPU come from the distribution.
+- The base image is `ubuntu:26.04`, by tag. The release workflow pulls the tag and builds from its digest; the labels `org.opencontainers.image.base.name` and `org.opencontainers.image.base.digest` hold the tag and the digest. Each build upgrades the apt packages from the live Ubuntu archive. Python 3.14, ffmpeg and the Level Zero runtime of the GPU come from the distribution.
 - The OpenCL runtime of the GPU is `intel-opencl-icd` of the release `26.05.37020.3-ulls-residency-fix-1` of `npstash/compute-runtime-ulls-residency-fix`. The build checks its SHA-256 and holds the package.
   - It is the package of the distribution with one patch. The patch prevents a GPU hang after i915 releases idle GPU buffers.
   - i915 releases idle buffers during memory reclaim, only when the host has free swap. Reclaim also runs when the page cache fills the RAM.

@@ -1,5 +1,10 @@
 # Releases
 
+## 0.0.7 — 2026-12-28 — 93a1b3477a82
+
+### Functional changes
+- The labels `org.opencontainers.image.base.name`, `org.opencontainers.image.base.digest` and `org.opencontainers.image.created` replace the labels `gustav.base.image` and `gustav.build.time`.
+
 ## 0.0.6 — 2026-12-22 — 9dbb333240bb
 
 ### Functional changes
